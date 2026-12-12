@@ -1,0 +1,17 @@
+services:
+  lab:
+    build: .
+    container_name: xssforge-lab
+    # Bind to loopback only. The lab is deliberately vulnerable — never expose
+    # it to a network you do not fully control.
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8002:8002"   # real PHP sub-lab (php -S)
+    environment:
+      XSSFORGE_LAB_DB: /data/xssforge-lab.db
+    volumes:
+      - lab-data:/data
+    restart: unless-stopped
+
+volumes:
+  lab-data:

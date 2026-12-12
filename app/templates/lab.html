@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Security Lab — NovaShop{% endblock %}
+{% block content %}
+<section class="hero lab-hero">
+  <div>
+    <h1>Security Lab</h1>
+    <p>XSS scenarios hidden inside NovaShop. Pick a difficulty (Low / Medium / High)
+      with the header selector, then find and exploit each feature. Reflected, stored,
+      DOM, CSP, framework, blind and AI-chatbot bugs — grab Burp for the manual ones.
+      Looking for real PHP? It now lives in its own storefront on
+      <a href="http://127.0.0.1:8002" target="_blank" rel="noopener">port 8002 ↗</a>.</p>
+  </div>
+</section>
+
+<section class="metrics">
+  <article><span>PROGRESS</span><b>{{ total_solved }}/{{ total }}</b>
+    <div class="bar"><div style="width: {{ (total_solved / total * 100) if total else 0 }}%"></div></div></article>
+  {% for cat, v in by_cat.items() %}
+  <article><span>{{ cat|upper }}</span><b>{{ v.solved }}/{{ v.total }}</b>
+    <div class="bar"><div style="width: {{ (v.solved / v.total * 100) if v.total else 0 }}%"></div></div></article>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Challenges</h2>
+    <div style="display:flex; gap:16px; align-items:center">
+      <span class="muted">Score <b>{{ score }}</b> · {{ total_solved }}/{{ total }} solved</span>
+      <form class="level-pick" method="post" action="/level">
+        <select name="level" onchange="this.form.submit()">
+          {% for l in all_levels %}<option value="{{ l }}" {% if l == level %}selected{% endif %}>{{ level_label(l) }}</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>ID</th><th>Category</th><th>Feature</th><th>URL</th><th>Pts</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for ch in challenges %}
+      <tr id="ch-{{ ch.id }}" class="{{ 'solved' if ch.solved }}">
+        <td><code>{{ ch.id }}</code></td>
+        <td><span class="tag cat">{{ ch.category }}</span></td>
+        <td><a href="{{ links[ch.id] }}">{{ ch.title }} →</a></td>
+        <td><code>{{ links[ch.id] }}</code></td>
+        <td>{{ points.get(ch.level, 10) }}</td>
+        <td>{% if ch.solved %}<span class="ok">SOLVED</span><br><code class="flag">{{ flag(ch.id) }}</code>{% else %}open{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if recent %}
+<section class="panel">
+  <div class="panel-head"><h2>Detected executions</h2></div>
+  <table>
+    <thead><tr><th>Feature</th><th>Level</th><th>Token</th><th>Payload</th></tr></thead>
+    <tbody>
+      {% for s in recent %}
+      <tr><td>{{ s.title }}</td><td>{{ level_label(s.level) if s.level else '—' }}</td>
+          <td><code>{{ s.token }}</code></td>
+          <td><code class="wrap">{{ s.payload }}</code></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Deep-link a challenge with /lab#ch-<id>: scroll to it and flash it.
+  (function () {
+    var m = /^#ch-([\w-]+)$/.exec(location.hash || "");
+    if (!m) return;
+    var row = document.getElementById("ch-" + m[1]);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.add("hl");
+    setTimeout(function () { row.classList.remove("hl"); }, 2200);
+  })();
+</script>
+{% endblock %}

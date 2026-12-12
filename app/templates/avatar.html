@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Avatar — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Avatar upload</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Stored</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <form method="post" action="/avatar" enctype="multipart/form-data" class="review-form">
+    <input type="file" name="avatar">
+    <button type="submit">Upload avatar</button>
+  </form>
+  <h4>Avatar preview</h4>
+  <div class="feature-body"><div class="avatar-preview">{{ preview|safe }}</div></div>
+  {% if upload %}
+  <p class="muted">Stored and served at
+    <a href="/uploads/{{ upload.name }}">/uploads/{{ upload.name }}</a>
+    (<code>{{ upload.ctype }}</code>)</p>
+  {% endif %}
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">The preview inlines the uploaded file as live markup. Upload an SVG
+    containing <code>&lt;svg onload=alert(1)&gt;</code> — it runs on the preview.</p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}

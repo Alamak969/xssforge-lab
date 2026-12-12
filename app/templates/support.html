@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Support — Nova Shop{% endblock %}
+{% block content %}
+<h1>Support</h1>
+<p class="muted">Recent tickets. Notes are visible to our whole team.
+  <span class="tag level {{ level }}">{{ level_label(level) }}</span>
+  <span class="tag">filter: {{ filt }}</span></p>
+
+<div class="support">
+  <form method="post" action="/support" class="review-form">
+    <textarea name="text" rows="2" placeholder="Describe your issue…"></textarea>
+    <button type="submit">Open ticket note</button>
+  </form>
+  <div class="note-list">{{ echo|safe }}</div>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}

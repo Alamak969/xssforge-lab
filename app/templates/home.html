@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}NovaShop — Shopee-style deals{% endblock %}
+{% block content %}
+<div class="mkt-hero">
+  <div class="mkt-hero-text">
+    <span class="mkt-kicker">NOVASHOP MEGA SALE</span>
+    <h1>Better everyday tech,<br>up to 40% off.</h1>
+    <p>Free shipping over $50 · 30-day returns · 2-year warranty</p>
+    <a class="mkt-cta" href="/shop">Shop all products</a>
+  </div>
+  <div class="mkt-hero-art">🛍️</div>
+</div>
+
+<div class="cats">
+  {% for c in ['Audio', 'Wearables', 'Desk', 'Power', 'Travel', 'Home'] %}
+  <a class="cat-chip" href="/shop">{{ c }}</a>
+  {% endfor %}
+</div>
+
+<div class="flash-head">
+  <span class="flash-title">⚡ Flash Deals</span>
+  <span class="muted">Ends in <b>02:14:33</b></span>
+</div>
+<div class="flash-row">
+  {% for p in products[:5] %}
+  <a class="flash-card" href="/product/{{ p.id }}">
+    <span class="disc">-{{ p.discount }}%</span>
+    <div class="thumb">{{ p.emoji }}</div>
+    <span class="flash-price">${{ '%.2f'|format(p.price) }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="section-row">
+  <h2>Daily Discover</h2>
+  <a class="muted" href="/shop">See all →</a>
+</div>
+<div class="grid">
+  {% for p in products[:12] %}
+  <a class="prod-card" href="/product/{{ p.id }}">
+    <span class="disc">-{{ p.discount }}%</span>
+    {% if p.mall %}<span class="mall">Mall</span>{% endif %}
+    <div class="thumb">{{ p.emoji }}</div>
+    <div class="prod-body">
+      <span class="prod-name">{{ p.name }}</span>
+      <span class="prod-price">${{ '%.2f'|format(p.price) }}
+        <s>${{ '%.2f'|format(p.orig) }}</s></span>
+      <span class="prod-meta"><span class="stars-lite">★ {{ p.rating }}</span>
+        · {{ p.sold }} sold</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

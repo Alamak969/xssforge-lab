@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Dashboard — Nova Shop{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='angular.min.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Dashboard</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Modern</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">A greeting is rendered server-side into an AngularJS template.</p>
+  <div class="feature-body">
+    <div ng-app>
+      <div class="dash">Hello, <span id="greet">{{ markup|safe }}</span>!</div>
+    </div>
+  </div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">Your input becomes an Angular expression between
+    <code>{{ '{{' }} … {{ '}}' }}</code>. Break out with
+    <code>?q=constructor.constructor('alert(1)')()</code></p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}

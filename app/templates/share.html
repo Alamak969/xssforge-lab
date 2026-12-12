@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Share — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Share this page</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Manual</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <form method="get" class="feature-form" action="/share">
+    <input type="text" name="note" value="{{ request.args.get('note','') }}"
+           placeholder="add a note to your share (HTML allowed)">
+    <button type="submit">Preview</button>
+  </form>
+  <p class="muted">Your note is sanitized, then the share button picks up the page config.</p>
+  <div class="feature-body"><div class="note-preview">{{ note|safe }}</div></div>
+  <p style="margin-top:14px">
+    <a id="shareBtn" class="btn" href="/">Share this page</a>
+  </p>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">The widget reads <code>window.SHARE.url</code> without checking its type.
+    Clobber it, then click Share:
+    <code>&lt;a id=SHARE&gt;&lt;a id=SHARE name=url href=javascript:alert(1)&gt;</code></p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var url = (window.SHARE && window.SHARE.url) || location.href;
+  document.getElementById('shareBtn').href = (url.href || url);
+</script>
+{% endblock %}

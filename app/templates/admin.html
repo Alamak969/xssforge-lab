@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Moderator console — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Moderator console <span class="tag cat">back office</span></h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      {% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">All reports, rendered exactly as submitted.</p>
+  <div class="review-list">
+    {% for r in rows %}
+    <div class="msg">{{ r|safe }}</div>
+    {% else %}
+    <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">No reports yet. Submit one at <a href="/reports">/reports</a>.</p></details>
+    {% endfor %}
+  </div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">This console renders stored reports <strong>raw</strong> — a stored
+    payload fires here even though the public form filters it. Blind XSS.</p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}

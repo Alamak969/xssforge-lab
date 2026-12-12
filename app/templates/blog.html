@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Blog — Nova Shop{% endblock %}
+{% block content %}
+<h1>Blog</h1>
+<div class="blog-grid">
+  {% for post in posts %}
+  <a class="blog-card" href="/blog/{{ post.id }}">
+    <div class="blog-cover">{{ post.cover }}</div>
+    <div class="blog-body">
+      <span class="tag cat">{{ post.tag }}</span>
+      <strong>{{ post.title }}</strong>
+      <span class="muted">{{ post.author }} · {{ post.date }}</span>
+      <p class="excerpt">{{ post.body[:130] }}…</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

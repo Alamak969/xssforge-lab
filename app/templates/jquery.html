@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Help centre — Nova Shop{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='jquery.min.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Help centre</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Modern</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <div class="feature-body"><div id="help" class="help-body">
+    <p class="muted">Pick a topic. The fragment (<code>#…</code>) selects the section.</p>
+  </div></div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">This page runs <code>$('#help').append( $(location.hash) )</code>.
+    jQuery parses HTML strings into live elements — the fragment is the injection.
+    Try <code>#&lt;img src=x onerror=alert(1)&gt;</code></p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_sinkfilter.html" %}
+<script>
+  try {
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (h) { $('#help').append($(window.__labFilter(h))); }
+  } catch (e) {}
+</script>
+{% endblock %}

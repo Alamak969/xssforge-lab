@@ -1,0 +1,117 @@
+# XSSForge Lab — "Nova Shop"
+
+A DVWA-style, **XSS-focused**, deliberately-vulnerable web application presented
+as a realistic e-commerce site (**Nova Shop**). The challenges hide inside real
+features — search, login, cart, blog comments, product reviews, support notes,
+profile, settings and more — across three difficulty stages.
+
+> **XSSForge** = the scanner. **XSSForge Lab** = the vulnerable target you scan.
+> They are separate projects on purpose — like Burp and DVWA.
+
+> [!WARNING]
+> This application is **intentionally insecure**. It has real XSS, WAF-bypass,
+> LFI and blind-XSS sinks and no authentication. Run it on `127.0.0.1` only, on a
+> machine you own or are authorized to test. Never expose it publicly. See
+> [SECURITY.md](SECURITY.md).
+
+## What is inside
+
+- **Realistic shop** — catalogue, product pages and reviews, blog with comments,
+  support, working cart, checkout, contact, orders, live chat, profile, settings,
+  wishlist, account menu, site-wide search and dark mode.
+- **Three-stage WAF ladder per scenario** — signature blacklist → keyword +
+  attribute blacklist → handler/function blacklist with double URL-decode. Each
+  stage needs a genuinely different payload family. See [docs/WAF.md](docs/WAF.md).
+- **Per-scenario stages** — every feature has its own **Stage 1 / 2 / 3**
+  control. Technique scenarios (CSP, React/Vue, postMessage, prototype
+  pollution, upload…) are labelled **Single technique**.
+- **Reflected, stored, DOM, blind and manual XSS** — including a double
+  URL-decode coupon, product-image CDN breakout, SVG avatar upload, DOM
+  clobbering and an `onclick` order link.
+- **CSP bypass family** — `'unsafe-inline'`, static nonce reuse, `'self'` +
+  JSONP, and `'self' 'unsafe-eval'` + a script gadget, with real headers.
+- **Framework sinks** — React `dangerouslySetInnerHTML`, Vue `v-html`, DOMPurify
+  sanitizer/mXSS bypass, using the real libraries.
+- **AI assistant** — a markdown-rendering LLM-style chatbot modelling insecure
+  output handling and indirect prompt injection.
+- **Scoring, flags and a dashboard** at `/lab`; a request/response viewer, a
+  payload playground, and a **"why didn't my payload fire?"** WAF feedback panel.
+- **Real PHP storefront on port 8002** — separate `php-lab/` with real PHP sinks
+  and NovaWAF (CRS-style anomaly scoring, 403s, audit log). See
+  [docs/PHP-LAB.md](docs/PHP-LAB.md).
+- **Verification tooling** — headless-browser verification of all 33 scenarios
+  at every level, plus scanner integration. See
+  [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Screenshots
+
+| Shop | Challenge dashboard | PHP WAF |
+|------|---------------------|---------|
+| ![Nova Shop home](docs/screenshots/home.png) | ![Lab dashboard](docs/screenshots/lab.png) | ![NovaWAF block](docs/screenshots/php-waf.png) |
+
+| PHP challenge dashboard | |
+|-------------------------|---|
+| ![PHP challenge dashboard](docs/screenshots/php-dashboard.png) | Ten real PHP sinks with per-browser progress at `http://127.0.0.1:8002/lab.php`. |
+
+## Quick start (no Docker)
+
+`pip install` on modern Debian/Ubuntu/Kali is blocked by **PEP 668**
+(`externally-managed-environment`), so the lab installs into its own virtualenv:
+
+```bash
+git clone https://github.com/Alamak969/xssforge-lab.git
+cd xssforge-lab
+./setup.sh            # one time: creates .venv and installs requirements
+./start.sh            # Flask lab on http://127.0.0.1:8000
+./start.sh --quiet    # same, without the per-request access log noise
+```
+
+Manual / Windows:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py        # http://127.0.0.1:8000
+```
+
+`./start.sh` also starts the real PHP storefront on `http://127.0.0.1:8002`
+when `php` is installed, and restarts a stale instance of this checkout if port
+8000 is already held by it.
+
+## Docker
+
+```bash
+docker compose up --build   # binds 127.0.0.1:8000 only
+```
+
+## Documentation
+
+- [Challenge map](docs/CHALLENGES.md) — every ID, feature, URL and per-stage vector.
+- [WAF ladder](docs/WAF.md) — how the three filter families work.
+- [PHP lab](docs/PHP-LAB.md) — real PHP sinks and the NovaWAF levels.
+- [Development](docs/DEVELOPMENT.md) — tests, headless verification, scanner integration.
+
+## Using it with the XSSForge scanner
+
+```bash
+# beginner/intermediate — scanner confirms with --browser
+python3 xssforge.py -u 'http://127.0.0.1:8000/search?q=x' --authorized --browser --first-hit
+
+# stored — post a comment, then scan the render page
+python3 xssforge.py -u 'http://127.0.0.1:8000/blog/3' --authorized --browser --first-hit
+```
+
+Every canary the scanner fires appears in the lab's *Detected executions* log
+with the exact payload it sent.
+
+## Notes
+
+- Single-user, no authentication — like DVWA. Local / authorized testing only.
+- SQLite state lives in `xssforge-lab.db` (override with `XSSFORGE_LAB_DB`).
+- Filters live in `app/filters.py` and `app/views.py`; payloads live in
+  `app/solutions.py`. They are intentionally imperfect in documented ways so
+  every challenge has a genuine bypass.
+
+## License
+
+[MIT](LICENSE) © 2026 Alamak969

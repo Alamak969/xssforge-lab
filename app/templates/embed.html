@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Embedded widget — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Embedded widget</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Modern</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">Partner sites embed this widget and talk to it with
+    <code>postMessage</code>. It renders any message it receives — no origin check.</p>
+  <div class="feature-body"><div id="out" class="embed-out">Waiting for a message…</div></div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">The listener does <code>out.innerHTML = event.data</code> without
+    checking <code>event.origin</code>. Fire one with
+    <code>#&lt;img src=x onerror=alert(1)&gt;</code> (this page auto-posts its fragment
+    to itself for the demo), or from another origin with
+    <code>iframe.contentWindow.postMessage(payload,'*')</code>.</p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_sinkfilter.html" %}
+<script>
+  window.addEventListener('message', function (e) {
+    // BUG: no e.origin check, and the message is written as HTML.
+    document.getElementById('out').innerHTML = window.__labFilter(e.data);
+  });
+  if (location.hash) {
+    window.postMessage(decodeURIComponent(location.hash.slice(1)), '*');
+  }
+</script>
+{% endblock %}

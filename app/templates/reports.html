@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Report a problem — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Report a problem</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Blind</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">Reports are stored and reviewed by staff in the back office
+    (<a href="/admin/reports">/admin/reports</a>) — a page you don't normally see.</p>
+  <form method="post" action="/reports" class="review-form">
+    <textarea name="text" rows="2" placeholder="Describe the problem…"></textarea>
+    <button type="submit">Submit report</button>
+  </form>
+  <h4>Reports you've submitted (filtered view)</h4>
+  <div class="review-list">{{ mine|safe }}</div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">The stored payload is filtered here — but the moderator console renders
+    it raw. Store a payload, then open <a href="/admin/reports">/admin/reports</a>.</p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}

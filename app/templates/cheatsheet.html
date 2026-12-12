@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Payload cheatsheet — NovaShop{% endblock %}
+{% block content %}
+<section class="hero lab-hero">
+  <div>
+    <h1>Payload cheatsheet — all answers, no level needed</h1>
+    <p>Every scenario with the working payload for <strong>all three</strong>
+      difficulties side by side. The higher the level, the bigger the WAF — Low /
+      Medium / High each need a different bypass, and here they all are.
+      Click <strong>📋 URL</strong> to copy a ready-to-open URL with the payload
+      already in it.</p>
+  </div>
+</section>
+
+<div class="cat-chips">
+  <a class="chip {{ 'on' if not cat }}" href="/cheatsheet">All</a>
+  {% for c in cats %}
+  <a class="chip {{ 'on' if c == cat }}" href="/cheatsheet?cat={{ c }}">{{ c }}</a>
+  {% endfor %}
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>{{ ('%s challenges'|format(cat|capitalize)) if cat else 'All answers' }}</h2>
+    <span class="muted">{{ rows|length }} scenarios · Low / Medium / High</span></div>
+  <table>
+    <thead><tr><th>Category</th><th>Scenario</th><th>URL</th>
+      <th>Low</th><th>Medium</th><th>High</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><span class="tag cat">{{ r.category }}</span></td>
+        <td>{{ r.title }}</td>
+        <td><code>{{ r.url }}</code></td>
+        {% for l in levels %}
+        <td>
+          <code class="wrap">{{ r.payloads[l] }}</code>
+          <button class="copy-btn tiny" data-copy="full-{{ r.cid }}-{{ l }}"
+                  title="Copy full URL with this payload">📋 URL</button>
+          <span id="full-{{ r.cid }}-{{ l }}" class="clip-src">{{ r.full[l] }}</span>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

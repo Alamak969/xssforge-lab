@@ -1,0 +1,289 @@
+"""Per-level output filters.
+
+Each challenge renders user input through one of these. They model the levels:
+
+  raw            no filtering at all (beginner)
+  quotes         escapes only " and ' (breaks attribute quotes, leaves tags)
+  strip_script   case-insensitive removal of <script>/</script>, until stable
+  strip_basic    removes <script, </script and onX= handlers, until stable
+  escape_attr    html-escapes < > " ' (attribute context, unquoted breakout)
+  block_common   blocks <script, onX=, alert(, javascript: (advanced WAF)
+  escape_html    full html.escape(quote=True) (used where the trick is
+                 double-decoding or a JSON string, see challenge notes)
+
+The filters are intentionally imperfect in specific, documented ways so every
+challenge has a real bypass. ``filter_name`` in the registry selects one.
+
+Deletion is applied until the string stops changing. A single pass would let
+nested tokens reassemble after removal (``<scr<script>ipt>`` -> ``<script>``),
+which is a broken filter, not an intended bypass. The documented bypasses are
+case/space/entity/encoding differentials, never "delete the deletion".
+"""
+from __future__ import annotations
+
+import html
+import re
+from urllib.parse import unquote
+
+_MAX_PASSES = 64
+
+
+def _sub_stable(value: str, pattern: str, repl: str, flags: int = re.I) -> str:
+    """Apply ``re.sub`` repeatedly until the value stops changing."""
+    for _ in range(_MAX_PASSES):
+        new = re.sub(pattern, repl, value, flags=flags)
+        if new == value:
+            break
+        value = new
+    return value
+
+
+def _apply_regex(value: str, pattern: str, flags: int = re.I) -> str:
+    return _sub_stable(value, pattern, "", flags)
+
+
+def _waf_normalize(value: str, deep: bool = False) -> str:
+    """Pre-match normalisation, the way a real reverse-proxy WAF works.
+
+    - strip NUL bytes (parser differential)
+    - URL-decode once (twice at Level 3) so ``%3Cscript%3E`` is seen as code
+    - fold SQL comment blocks and collapse whitespace
+
+    HTML entities are intentionally **not** decoded: real WAFs match the bytes
+    on the wire, while the browser decodes entities later. That differential is
+    the documented Level-3 bypass.
+    """
+    value = value.replace("\x00", "")
+    for _ in range(2 if deep else 1):
+        value = unquote(value)
+    value = re.sub(r"/\*.*?\*/", " ", value, flags=re.S)
+    value = re.sub(r"[ \t\r\n]+", " ", value)
+    return value
+
+
+def raw(value: str) -> str:
+    return value
+
+
+def quotes(value: str) -> str:
+    """Escape only quote characters: attribute-quote breakout dies, tags don't."""
+    return value.replace('"', "&quot;").replace("'", "&#x27;")
+
+
+def strip_script(value: str) -> str:
+    """Remove <script>/</script> tags, case-insensitive, until stable."""
+    value = _apply_regex(value, r"</?script[^>]*>")
+    return value
+
+
+def strip_basic(value: str) -> str:
+    """Beginner-intermediate: strip script tags and common onX= handlers.
+
+    Bypassable: no case/space/entity normalisation, leaves <img onerror>,
+    <svg onload> and case-mangled <ScRiPt> intact. Nested tokens cannot
+    reassemble into a deleted one — deletion runs to a fixed point.
+    """
+    value = _apply_regex(value, r"</?script[^>]*>")
+    value = _apply_regex(value, r"\son\w+\s*=")
+    value = _apply_regex(value, r"javascript\s*:")
+    return value
+
+
+def escape_attr(value: str) -> str:
+    """Escape < > " ' but NOT spaces: unquoted-attribute breakout is the trick."""
+    return (value.replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#x27;"))
+
+
+def block_common(value: str) -> str:
+    """Advanced WAF-ish blacklist: <script, space-prefixed onX=, javascript:,
+    alert( and eval(. Note the blind spots, exactly like a regex WAF:
+    handler names attached WITHOUT a leading space (`<svg/onload=...>`) and
+    confirm()/atob() pass through.
+    """
+    value = _apply_regex(value, r"</?script[^>]*>")
+    value = _apply_regex(value, r"\son\w+\s*=")
+    value = _apply_regex(value, r"javascript\s*:")
+    value = _apply_regex(value, r"alert\s*\(")
+    value = _apply_regex(value, r"eval\s*\(")
+    return value
+
+
+_WAF_SIGNATURES = [
+    (r"</?script\b[^>]*>", ""),
+    (r"(?:java|vb)script\s*:", ""),
+]
+
+_WAF_BASIC = _WAF_SIGNATURES + [
+    # handlers only when preceded by whitespace or a quote — slash-glued forms
+    # (``<svg/onload=...>``) are the documented Level-2 bypass.
+    (r"""([\s"'])on\w+\s*=""", r"\1"),
+    (r"alert\s*\(", ""),
+    (r"eval\s*\(", ""),
+    (r"document\s*\.\s*cookie", ""),
+]
+
+_WAF_STRICT = _WAF_SIGNATURES + [
+    (r"\bon\w+\s*=", ""),
+    (r"\b(?:alert|confirm|prompt)\b", "dialog"),
+    (r"document\s*\.\s*cookie", ""),
+    (r"data\s*:\s*text/html", ""),
+    (r"<\s*(?:object|embed|base)\b[^>]*>", ""),
+]
+
+
+def _waf_run(value: str, rules: list[tuple[str, str]], deep: bool = False) -> str:
+    """Inspect a normalised *copy*, render the original unless a rule fires.
+
+    A real reverse proxy URL-decodes the request for matching but forwards the
+    original bytes. Decoding every input for output would corrupt harmless
+    prose (``50%25 off`` -> ``50% off``) and would silently turn an encoded
+    attack into live markup. So:
+
+    * no rule matched the decoded copy -> return the untouched original;
+    * a rule matched -> return the filtered decoded copy (the attack is
+      neutralised and the student can see what the WAF removed).
+    """
+    seen = _waf_normalize(value, deep=deep)
+    out = seen
+    for pattern, repl in rules:
+        out = _sub_stable(out, pattern, repl)
+    return value if out == seen else out
+
+
+def waf_low(value: str) -> str:
+    """Level 1 — signature blacklist (structural).
+
+    Blocks only script tags and ``javascript:``/``vbscript:`` URIs after one
+    pass of normalisation. It has no keyword or event-handler rule, so
+    ``<img src=x onerror=alert(1)>`` is the intact bypass.
+    """
+    return _waf_run(value, _WAF_SIGNATURES)
+
+
+def waf_basic(value: str) -> str:
+    """Level 2 — keyword + attribute blacklist (lexical).
+
+    Adds function-word rules (``alert(``, ``eval(``, ``document.cookie``) and
+    strips handlers only when they follow whitespace or a quote
+    (`` onerror=``). A handler glued to a tag with ``/`` never matches, and
+    ``confirm()`` is not on the keyword list:
+    ``<svg/onload=confirm(1)>`` is the bypass.
+    """
+    return _waf_run(value, _WAF_BASIC)
+
+
+def waf_strict(value: str) -> str:
+    """Level 3 — handler + function blacklist with deep normalisation.
+
+    Blocks every ``on*=`` handler (glued or spaced), the words
+    ``alert``/``confirm``/``prompt``, script tags, JS URIs, ``data:text/html``
+    and object/embed/base tags — after URL-decoding **twice**. ``eval(`` and
+    ``atob(`` are still allowed, so the bypass is a parser differential:
+    ``<iframe srcdoc="&lt;script&gt;parent.eval(atob('…'))&lt;/script&gt;">``.
+    The WAF never decodes the HTML entities inside ``srcdoc``; the browser does.
+    """
+    return _waf_run(value, _WAF_STRICT, deep=True)
+
+
+def waf_noalert(value: str) -> str:
+    """Level 1 no-alert WAF. Blocks the word `alert` and ALL closing tags
+    (</a>, </script>, </div> …). You must execute without the word 'alert' and
+    without a closing tag — e.g. `<img src=x onerror=confirm(1)>`."""
+    value = _apply_regex(value, r"</\s*[a-z][^>]*>")   # block every closing tag
+    value = _apply_regex(value, r"alert")              # block the word 'alert'
+    value = _apply_regex(value, r"</?script[^>]*>")
+    value = _apply_regex(value, r"javascript\s*:")
+    return value
+
+
+def waf_noalert2(value: str) -> str:
+    """Level 2 no-alert WAF: also blocks the word `confirm`. Bypass with
+    `prompt(1)` (still no closing tag, still no 'alert')."""
+    value = waf_noalert(value)
+    value = _apply_regex(value, r"confirm")
+    return value
+
+
+def waf_noalert3(value: str) -> str:
+    """Level 3 no-alert WAF: also blocks `prompt`. You must reach a real sink
+    without any of alert/confirm/prompt and without a closing tag — e.g.
+    `<object data=1 onerror=eval(atob('YWxlcnQoMSk='))>`."""
+    value = waf_noalert2(value)
+    value = _apply_regex(value, r"prompt")
+    return value
+
+
+def fn_low(value: str) -> str:
+    """Function-block WAF (level 1): strips `alert(`. Structural tags are left
+    intact — used where the real obstacle is a CSP, not tag blocking. Bypass
+    with confirm()/prompt() or an encoded function call."""
+    return _apply_regex(value, r"alert\s*\(")
+
+
+def fn_med(value: str) -> str:
+    """Function-block WAF (level 2): also strips `confirm(`. Bypass with
+    prompt() or eval(atob(...))."""
+    return _apply_regex(fn_low(value), r"confirm\s*\(")
+
+
+def fn_high(value: str) -> str:
+    """Function-block WAF (level 3): also strips `prompt(` and the `self[` form.
+    Bypass by building the call dynamically without any blocked token, e.g.
+    `window['ale'+'rt'](1)`."""
+    return _apply_regex(fn_med(value), r"(?:prompt\s*\(|self\s*\[)")
+
+
+def escape_html(value: str) -> str:
+    """Full entity escaping. Only reachable where the sink re-decodes."""
+    return html.escape(value, quote=True)
+
+
+_STRIP_PROBES = {
+    "onX= handler": r"(?:^|[\s\"'/])on\w+\s*=",
+    "<script>": r"</?script\b[^>]*>",
+    "javascript:": r"(?:java|vb)script\s*:",
+    "alert(": r"alert\s*\(",
+    "confirm(": r"confirm\s*\(",
+    "prompt(": r"prompt\s*\(",
+    "eval(": r"eval\s*\(",
+}
+
+
+def stripped_tokens(raw: str, filtered: str) -> list[str]:
+    """Attack tokens present in the raw input that this filter removed.
+
+    Used to explain *why* a payload didn't fire: compare what you sent with
+    what the page actually rendered.
+    """
+    if not raw:
+        return []
+    removed = []
+    for label, pattern in _STRIP_PROBES.items():
+        if re.search(pattern, raw, re.I) and not re.search(pattern, filtered, re.I):
+            removed.append(label)
+    return removed
+
+
+FILTERS = {
+    "raw": raw,
+    "quotes": quotes,
+    "strip_script": strip_script,
+    "strip_basic": strip_basic,
+    "escape_attr": escape_attr,
+    "block_common": block_common,
+    "waf_low": waf_low,
+    "waf_basic": waf_basic,
+    "waf_strict": waf_strict,
+    "waf_noalert": waf_noalert,
+    "waf_noalert2": waf_noalert2,
+    "waf_noalert3": waf_noalert3,
+    "fn_low": fn_low,
+    "fn_med": fn_med,
+    "fn_high": fn_high,
+    "escape_html": escape_html,
+}
+
+
+def apply(filter_name: str, value: str) -> str:
+    return FILTERS.get(filter_name, raw)(value or "")

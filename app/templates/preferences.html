@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Preferences — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Preferences</h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">Modern</span>{% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">We deep-merge your URL options into our config, then greet you.</p>
+  <div class="feature-body"><div id="greet" class="greet">…</div></div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">The merge walks arbitrary keys — including <code>__proto__</code>. Pollute a
+    property the greeting falls back to:
+    <code>?__proto__[extra]=&lt;img src=x onerror=alert(1)&gt;</code></p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_sinkfilter.html" %}
+<script>
+  function setPath(obj, key, value) {
+    var parts = key.replace(/\]/g, '').split('[');
+    var cur = obj;
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (cur[parts[i]] == null) { cur[parts[i]] = {}; }
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+  var cfg = { greeting: "Valued customer" };
+  new URLSearchParams(location.search).forEach(function (v, k) { setPath(cfg, k, v); });
+  var extra = window.__labFilter(cfg.extra);   // read from the (polluted) prototype
+  document.getElementById('greet').innerHTML = extra || cfg.greeting;
+</script>
+{% endblock %}

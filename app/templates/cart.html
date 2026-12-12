@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Cart — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-head">
+  <h1>Your cart</h1>
+  <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+    <span class="tag">filter: {{ filt }}</span>
+    {% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+</div>
+
+{% if items %}
+<table class="cart-tbl">
+  <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+  <tbody>
+    {% for i in items %}
+    <tr>
+      <td>{{ i.name }}</td>
+      <td>${{ '%.2f'|format(i.price) }}</td>
+      <td>{{ i.qty }}</td>
+      <td>${{ '%.2f'|format(i.price * i.qty) }}</td>
+      <td>
+        <form method="post" action="/cart/remove"><input type="hidden" name="id" value="{{ i.id }}">
+          <button class="link-btn">Remove</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="cart-total">Total: <strong>${{ '%.2f'|format(total) }}</strong></p>
+<a class="btn" href="/checkout">Proceed to checkout</a>
+{% else %}
+<p class="muted">Your cart is empty. <a href="/shop">Browse products →</a></p>
+{% endif %}
+
+<div class="feature-body">{{ echo|safe }}</div>
+
+{% include "_devtools.html" with context %}
+{% endblock %}

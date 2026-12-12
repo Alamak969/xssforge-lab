@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Sign in — Nova Shop{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="login-card">
+    <h1>Sign in</h1>
+    <p class="muted">Welcome back to Nova Shop.</p>
+    {% if error_html %}<p class="form-error">{{ error_html|safe }}</p>{% endif %}
+    <form method="post" action="/login" class="login-form">
+      <label>Username
+        {{ echo|safe }}
+      </label>
+      <label>Password
+        <input class="field" type="password" name="password" placeholder="password" autocomplete="off">
+      </label>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="muted small">No account? <a href="/shop">Continue as guest</a> ·
+      <span class="tag level {{ ch.level }}">{{ level_label(ch.level) }}</span></p>
+  </div>
+
+  <div class="login-side">
+    {% include "_devtools.html" with context %}
+  </div>
+</div>
+{% endblock %}

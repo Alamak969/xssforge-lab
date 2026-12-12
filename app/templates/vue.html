@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Product reviews (Vue) — Nova Shop{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='vue.global.prod.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Product reviews <span class="tag cat">Vue</span></h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      {% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">A Vue app renders your review with <code>v-html</code>.</p>
+  <div class="feature-body"><div id="app"><div class="review" v-html="msg"></div></div></div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">Pass <code>?msg=&lt;img src=x onerror=alert(1)&gt;</code>.
+    <code>v-html</code> is innerHTML — it does not sanitize.</p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_sinkfilter.html" %}
+<script>
+  (function () {
+    var msg = window.__labFilter(new URLSearchParams(location.search).get('msg') || 'Great product, five stars!');
+    Vue.createApp({ data: function () { return { msg: msg }; } }).mount('#app');
+  })();
+</script>
+{% endblock %}

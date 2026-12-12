@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — Nova Shop{% endblock %}
+{% block content %}
+<section class="hero lab-hero">
+  <div>
+    <h1>Leaderboard</h1>
+    <p>Submit a flag you captured to bank its points. Flags come from solving a
+      feature — they appear on <a href="/lab">/lab</a> once its payload executes.</p>
+  </div>
+  <div class="hero-art">{{ score }}</div>
+</section>
+
+<section class="metrics">
+  <article><span>SCORE</span><b>{{ total }}</b></article>
+  <article><span>FLAGS BANKED</span><b>{{ solved }}/{{ count }}</b></article>
+  <article><span>MAX POSSIBLE</span><b>{{ rows|sum(attribute='points') }}</b></article>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Submit a flag</h2></div>
+  <form id="flag-form" class="feature-form">
+    <input type="text" id="flag" placeholder="FLAG{xss_...}" autocomplete="off">
+    <button type="submit">Check</button>
+  </form>
+  <p id="flag-msg" class="hint"></p>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Flags</h2></div>
+  <table>
+    <thead><tr><th>Feature</th><th>Level</th><th>Pts</th><th>Flag</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="{{ 'solved' if r.submitted }}">
+        <td><a href="/lab">{{ r.title }}</a></td>
+        <td>{{ level_label(r.level) }}</td>
+        <td>{{ r.points }}</td>
+        <td>{% if r.submitted %}<code class="flag">{{ r.flag }}</code>{% else %}<span class="muted">hidden</span>{% endif %}</td>
+        <td>{% if r.submitted %}<span class="ok">BANKED</span>{% else %}open{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('flag-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var flag = document.getElementById('flag').value.trim();
+    var msg = document.getElementById('flag-msg');
+    fetch('/api/flag', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flag: flag })
+    }).then(function (r) { return r.json().then(function (d) { return [r.ok, d]; }); })
+      .then(function (res) {
+        var ok = res[0], d = res[1];
+        if (ok && d.valid) {
+          msg.textContent = (d.new ? 'Accepted! ' : 'Already banked. ') +
+            d.challenge + ' (+' + d.points + ') · total ' + d.total;
+          msg.className = 'ok';
+          setTimeout(function () { location.reload(); }, 900);
+        } else {
+          msg.textContent = 'Invalid flag.';
+          msg.className = 'muted';
+        }
+      });
+  });
+</script>
+{% endblock %}

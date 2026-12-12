@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Product comments (React) — Nova Shop{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='react.production.min.js') }}"></script>
+<script src="{{ url_for('static', filename='react-dom.production.min.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Product comments <span class="tag cat">React</span></h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      {% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">A React component renders your comment with
+    <code>dangerouslySetInnerHTML</code>.</p>
+  <div class="feature-body"><div id="root"></div></div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">Pass <code>?msg=&lt;img src=x onerror=alert(1)&gt;</code> in the URL.
+    Real apps feed server data straight into this sink.</p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_sinkfilter.html" %}
+<script>
+  (function () {
+    var msg = window.__labFilter(new URLSearchParams(location.search).get('msg') || 'Thanks for your comment!');
+    var e = React.createElement;
+    ReactDOM.createRoot(document.getElementById('root')).render(
+      e('div', { className: 'react-comment',
+                 dangerouslySetInnerHTML: { __html: msg } })
+    );
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Payload playground — Nova Shop{% endblock %}
+{% block challenge %}playground{% endblock %}
+{% block content %}
+<section class="hero lab-hero">
+  <div>
+    <h1>Payload playground</h1>
+    <p>Test any payload in any context with no filter. The page reflects your
+      input exactly where you choose and reports the instant JavaScript executes.</p>
+  </div>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <form method="post" class="feature-form vertical">
+      <label>Context
+        <select name="context">
+          {% for c in contexts %}<option value="{{ c }}" {% if c == ctx %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Payload
+        <textarea name="payload" rows="5" placeholder='e.g. <img src=x onerror=alert(1)>'>{{ payload }}</textarea>
+      </label>
+      <button type="submit">Test</button>
+    </form>
+    {% if echo %}
+    <div class="feature-body">{{ echo|safe }}</div>
+    <div class="play-status" id="play-status">
+      <span class="hint">checking for execution…</span></div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h3>Community comments <span class="muted">(stored — test stored XSS here)</span></h3>
+    <div class="chat-thread" style="max-height:220px">
+      {{ comments|safe }}
+      {% if not comments %}<p class="muted">No comments yet. Post one below.</p>{% endif %}
+    </div>
+    <form method="post" action="/playground" class="chat-form">
+      <input type="text" name="comment" placeholder="Write a comment…" autocomplete="off">
+      <button type="submit">Post comment</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Request / response</h3>
+    {% if requests %}
+      {% for r in requests[:4] %}
+      <details {% if loop.first %}open{% endif %}>
+        <summary>{{ r.method }} {{ r.path }} → {{ r.status }}</summary>
+        <pre>{{ r.method }} {{ r.path }}{{ '?' ~ r.query if r.query }} HTTP/1.1</pre>
+        <pre>{{ r.resp_snippet[:400] }}</pre>
+      </details>
+      {% endfor %}
+    {% else %}
+      <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">Send a payload to populate the viewer.</p></details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var s = document.getElementById('play-status');
+      if (!s) return;
+      s.innerHTML = window.__lab_fired
+        ? '<span class="ok">&#10004; EXECUTION DETECTED — alert() fired on this page</span>'
+        : '<span class="hint">no execution detected</span>';
+    }, 800);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block challenge %}{{ img_ch.id if img_ch else (ch.id if ch) }}{% endblock %}
+{% block title %}{{ product.name }} — NovaShop{% endblock %}
+{% block content %}
+<a class="back" href="/shop">← Back to shop</a>
+<div class="product">
+  <div class="product-art">
+    <img class="product-img" src="{{ img_src|safe }}" alt="{{ product.name }}">
+  </div>
+  <div class="product-info">
+    {% if product.mall %}<span class="mall">NovaShop Mall</span>{% endif %}
+    <h1>{{ product.name }}</h1>
+    <p class="prod-meta big"><span class="stars-lite">★ {{ product.rating }}</span>
+      · {{ product.reviews }} ratings · {{ product.sold }} sold</p>
+    <div class="buybox">
+      <span class="prod-price xl">${{ '%.2f'|format(product.price) }}</span>
+      <s class="orig">${{ '%.2f'|format(product.orig) }}</s>
+      <span class="disc inline">-{{ product.discount }}%</span>
+    </div>
+    <p class="muted">{{ product.desc }}</p>
+    <form method="post" action="/cart/add" class="buy-row">
+      <input type="hidden" name="id" value="{{ product.id }}">
+      <button class="btn" type="submit">🛒 Add to cart</button>
+    </form>
+    <p class="muted small">✓ Free shipping over $50 · ✓ 30-day returns · ✓ 2-year warranty</p>
+  </div>
+</div>
+
+{% if img_ch %}
+<div class="product-img-tools">
+  <p class="muted small">📷 Image served via the CDN with
+    <code>image_ids</code> + <code>extraParams</code> — filter:
+    <code>{{ active_filter(img_ch.id) }}</code></p>
+  {% if img_diag %}
+  <div class="waf-feedback">
+    {% if img_diag.stripped %}
+    <p class="warn">⚠ WAF blocked part of your payload — removed:
+      {% for t in img_diag.stripped %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% elif img_diag.glue %}
+    <p class="warn">⚠ Payload won't fire — no space between the closing quote and the handler.</p>
+    {% endif %}
+    <p class="muted">Rendered:
+      <code class="wrap">{{ img_diag.rendered }}</code></p>
+    {% for h in img_diag.hints %}<p class="hint">→ {{ h }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% with ch=img_ch, solved=img_solved, requests=img_requests %}
+    {% include "_devtools.html" with context %}
+  {% endwith %}
+</div>
+{% else %}
+<p class="muted small">📷 This listing's image URL is safely encoded
+  (no reflection) — try another product.</p>
+{% endif %}
+
+<section class="reviews">
+  <h2>Product ratings</h2>
+  {% if ch %}
+  <p class="muted">Stage: <b>{{ level_label(level) }}</b> · filter: <code>{{ filt }}</code></p>
+  <form method="post" action="/product/{{ product.id }}/review" class="review-form">
+    <textarea name="text" rows="2" placeholder="Share your experience…"></textarea>
+    <button type="submit">Post review</button>
+  </form>
+  <div class="review-list">
+    {{ echo|safe }}
+    {% for r in reviews %}{% if r is mapping %}
+    <div class="review"><strong>{{ r.author }}</strong>
+      <span class="stars">{{ '★' * r.stars }}{{ '☆' * (5 - r.stars) }}</span>
+      <p>{{ r.text }}</p></div>
+    {% endif %}{% endfor %}
+  </div>
+  {% include "_devtools.html" with context %}
+  {% else %}
+  <div class="review-list">
+    {% for r in reviews %}
+    <div class="review"><strong>{{ r.author }}</strong>
+      <span class="stars">{{ '★' * r.stars }}{{ '☆' * (5 - r.stars) }}</span>
+      <p>{{ r.text }}</p></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-challenge="{% block challenge %}{% endblock %}" data-level="{{ level }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Nova Shop{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='marked.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='lab.js') }}"{% if script_nonce %} nonce="{{ script_nonce }}"{% endif %}></script>
+  <script src="{{ url_for('static', filename='copy.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Nova<span>Shop</span></a>
+    <form class="site-search" method="get" action="/search">
+      <input type="text" name="q" placeholder="{{ t('search_ph') }}" value="">
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
+    <nav>
+      <a href="/shop">{{ t('nav_shop') }}</a>
+      <a href="/blog">{{ t('nav_blog') }}</a>
+      <a href="/support">{{ t('nav_support') }}</a>
+      <a href="/orders">{{ t('nav_orders') }}</a>
+      <a href="/cart" class="cart-link">{{ t('nav_cart') }}{% if cart %} <b>({{ cart|sum(attribute='qty') }})</b>{% endif %}</a>
+      <a class="lab-link" href="/lab">{{ t('nav_lab') }}{% if score %} <b>{{ score }}</b>{% endif %}</a>
+      <button id="theme-btn" class="theme-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"><span id="theme-ico">🌓</span><span id="theme-lbl">Dark</span></button>
+      {% if current_user %}
+      <div class="user-menu">
+        <button class="user-btn" id="user-btn" type="button" title="{{ current_user }}">
+          <span class="avatar">{{ current_user[0]|upper }}</span>
+        </button>
+        <div class="user-drop" id="user-drop">
+          <strong>Hi, {{ current_user }}</strong>
+          <a href="/account">My account</a>
+          <a href="/orders">My orders</a>
+          <a href="/cart">Cart</a>
+          <a href="/account/logout">Sign out</a>
+        </div>
+      </div>
+      {% else %}
+      <a class="user-btn signin" href="/account/login" title="Sign in">
+        <span class="avatar">👤</span>
+      </a>
+      {% endif %}
+    </nav>
+  </header>
+  <div class="subbar">
+    <div class="picks">
+      <form class="level-pick" method="post" action="/level">
+        <span>{{ t('difficulty') }}</span>
+        <select name="level" onchange="this.form.submit()">
+          {% for l in all_levels %}
+          <option value="{{ l }}" {% if l == level %}selected{% endif %}>{{ t('diff_' ~ l) }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <form class="lang-pick" method="post" action="/lang">
+        <span>{{ t('language') }}</span>
+        <select name="lang" onchange="this.form.submit()">
+          {% for code, name in langs.items() %}
+          <option value="{{ code }}" {% if code == lang %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+    <span class="subbar-note">{{ t('diff_note') }}</span>
+  </div>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <div>{{ t('footer_note') }}</div>
+    <div class="foot-links">
+      <a href="/lab">{{ t('lab_title') }}</a>
+      <a href="/cheatsheet">{{ t('payload') }} table</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/playground">Playground</a>
+      <a href="http://127.0.0.1:8002" target="_blank" rel="noopener">PHP storefront ↗</a>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+  <button class="chat-fab" id="chat-fab" type="button" title="Ask Nova Assistant">💬<span>Assistant</span></button>
+  <script src="{{ url_for('static', filename='chat.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Shop — NovaShop{% endblock %}
+{% block content %}
+<h1>Shop</h1>
+<p class="muted">{{ total }} products · page {{ page }} of {{ pages }}</p>
+<div class="grid">
+  {% for p in products %}
+  <a class="prod-card" href="/product/{{ p.id }}">
+    <span class="disc">-{{ p.discount }}%</span>
+    {% if p.mall %}<span class="mall">Mall</span>{% endif %}
+    <div class="thumb">{{ p.emoji }}</div>
+    <div class="prod-body">
+      <span class="prod-name">{{ p.name }}</span>
+      <span class="prod-price">${{ '%.2f'|format(p.price) }}
+        <s>${{ '%.2f'|format(p.orig) }}</s></span>
+      <span class="prod-meta"><span class="stars-lite">★ {{ p.rating }}</span>
+        · {{ p.sold }} sold</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+<nav class="pager">
+  {% if page > 1 %}<a href="/shop?page={{ page - 1 }}">← Prev</a>{% endif %}
+  {% for n in range(1, pages + 1) %}
+  <a class="{{ 'active' if n == page }}" href="/shop?page={{ n }}">{{ n }}</a>
+  {% endfor %}
+  {% if page < pages %}<a href="/shop?page={{ page + 1 }}">Next →</a>{% endif %}
+</nav>
+{% endblock %}

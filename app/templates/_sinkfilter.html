@@ -1,0 +1,14 @@
+{% if filt_patterns is defined %}
+<script>
+window.__labFilter = (function () {
+  var pats = {{ filt_patterns|tojson }};
+  return function (s) {
+    s = (s == null ? '' : String(s));
+    for (var i = 0; i < pats.length; i++) {
+      s = s.replace(new RegExp(pats[i], 'gi'), '');
+    }
+    return s;
+  };
+})();
+</script>
+{% endif %}

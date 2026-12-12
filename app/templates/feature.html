@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}{{ ch.feature }} — Nova Shop{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>{{ ch.feature }}</h1>
+    <div class="meta">
+      <span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      <span class="tag cat">{{ ch.category|capitalize }}</span>
+      {% if filt %}<span class="tag">filter: {{ filt }}</span>{% endif %}
+      {% if solved %}<span class="tag ok">Solved</span>{% endif %}
+    </div>
+  </div>
+
+  {% if ch.category == 'reflected' %}
+  <form method="get" class="feature-form" action="{{ ch.path }}">
+    <input type="text" name="{{ ch.param }}" value="{{ request.args.get(ch.param, '') }}"
+           placeholder="{{ {'search': 'search products…', 'news': 'search news…', 'user': 'username', 'item': 'item name', 'gift': 'gift note', 'ref': 'referral code', 'msg': 'your message', 'q': 'your input', 'note': 'your note', 'tail': 'append to the URL path'}.get(ch.param, ch.param) }}">
+    <button type="submit">{{ {'search': 'Search', 'news': 'Search', 'user': 'Sign in', 'item': 'Add to cart', 'gift': 'Place order', 'ref': 'Apply', 'msg': 'Send', 'q': 'Go', 'note': 'Send', 'tail': 'Go'}.get(ch.param, 'Go') }}</button>
+  </form>
+  {% endif %}
+
+  <div class="feature-body">{{ echo|safe }}</div>
+
+  {% if results is defined and results %}
+  <div class="grid" style="margin-top:16px">
+    {% for p in results %}
+    <a class="prod-card" href="/product/{{ p.id }}">
+      <span class="disc">-{{ p.discount }}%</span>
+      <div class="thumb">{{ p.emoji }}</div>
+      <div class="prod-body">
+        <span class="prod-name">{{ p.name }}</span>
+        <span class="prod-price">${{ '%.2f'|format(p.price) }} <s>${{ '%.2f'|format(p.orig) }}</s></span>
+        <span class="prod-meta"><span class="stars-lite">★ {{ p.rating }}</span> · {{ p.sold }} sold</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% elif results is defined and request.args.get(ch.param) %}
+  <p class="muted">No products matched your search.</p>
+  {% endif %}
+
+  {% if hint_url %}
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">
+    {% if ch.category == 'manual' %}Needs interaction — nothing fires until you click.
+      Send the request to <code>{{ hint_url }}</code> (or use Burp Repeater).{% else %}Client-side sink —
+      the payload travels in the URL fragment (after <code>#</code>) on <code>{{ hint_url }}</code>.
+      Open the <strong>“How it filters”</strong> panel to see exactly which patterns get stripped.{% endif %}
+    <br><strong>Goal:</strong> {{ ch.goal }}
+  </p></details>
+  {% endif %}
+
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}

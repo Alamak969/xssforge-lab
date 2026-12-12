@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id }}{% endblock %}
+{% block title %}Rich text editor — Nova Shop{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='purify.min.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="feature-page">
+  <div class="feature-head">
+    <h1>Rich text <span class="tag cat">Sanitized</span></h1>
+    <div class="meta"><span class="tag level {{ level }}">{{ level_label(level) }}</span>
+      {% if solved %}<span class="tag ok">Solved</span>{% endif %}</div>
+  </div>
+  <p class="muted">Content is passed through DOMPurify before rendering — but the
+    allowlist was widened to keep event handlers "for legacy widgets".</p>
+  <div class="feature-body"><div id="out" class="editor-out">…</div></div>
+  <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">The sanitiser is configured with
+    <code>ADD_ATTR: ['onerror','onload']</code>. Try
+    <code>?html=&lt;img src=x onerror=alert(1)&gt;</code></p></details>
+  {% include "_devtools.html" with context %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "_sinkfilter.html" %}
+<script>
+  (function () {
+    var raw = window.__labFilter(new URLSearchParams(location.search).get('html') || '');
+    // BUG: widening DOMPurify's allowlist to permit event handlers.
+    var clean = DOMPurify.sanitize(raw, { ADD_ATTR: ['onerror', 'onload'] });
+    document.getElementById('out').innerHTML = clean;
+  })();
+</script>
+{% endblock %}

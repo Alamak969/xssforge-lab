@@ -1,0 +1,76 @@
+<div class="devtools">
+  {% set requests = requests|default([]) %}
+  {% set solved = solved|default([]) %}
+  {% if ch and active_filter %}
+  {% set AF = active_filter(ch.id) %}
+  {% if AF %}
+  <details class="dev-filter">
+    <summary>🔎 How it filters — <code>{{ AF }}</code> <span class="muted">({{ level_label(level) }})</span></summary>
+    <pre>{{ filter_source(AF) }}</pre>
+    <p class="muted">Read the code: which parts of a payload does it remove? Craft input it
+      misses, then deliver it in a browser (alert fires + the toast confirms it).</p>
+  </details>
+  {% endif %}
+  {% endif %}
+  {% if ch and challenge_tools %}
+  {% set T = challenge_tools(ch.id) %}
+  {% if T %}
+  <details class="dev-copy">
+    <summary>Request template (Burp / curl) <span class="muted">(fill in your own payload)</span></summary>
+    {% if T.note %}<p class="muted">{{ T.note }}</p>{% endif %}
+    <h4>Burp Repeater</h4>
+    <pre id="burp-{{ ch.id }}">{{ T.burp }}</pre>
+    <button type="button" class="copy-btn" data-copy="burp-{{ ch.id }}">Copy Burp request</button>
+    <h4>curl</h4>
+    <pre id="curl-{{ ch.id }}">{{ T.curl }}</pre>
+    <button type="button" class="copy-btn" data-copy="curl-{{ ch.id }}">Copy curl</button>
+    <details class="spoiler"><summary>Reveal answer (spoiler)</summary>
+      <p>Working payload for this level (<code>{{ level_label(level) }}</code>):
+        <code>{{ T.answer }}</code></p>
+      <p class="muted" style="margin-top:6px">All levels, no selection needed:</p>
+      {% for l in all_levels %}
+      <p style="margin:2px 0"><code>{{ level_label(l) }}:</code>
+        <code class="wrap">{{ all_answers(ch.id)[l] }}</code></p>
+      {% endfor %}
+    </details>
+  </details>
+  {% endif %}
+  {% endif %}
+  <details class="dev-req">
+    <summary>Request / response <span class="muted">(last {{ requests|length or 0 }})</span></summary>
+    {% if requests %}
+      {% for r in requests[:4] %}
+      <details {% if loop.first %}open{% endif %}>
+        <summary>{{ r.method }} {{ r.path }}{{ '?' ~ r.query if r.query }} → {{ r.status }}</summary>
+        <pre>{{ r.method }} {{ r.path }}{{ '?' ~ r.query if r.query }} HTTP/1.1</pre>
+        <pre>{% for k, v in r.headers.items() %}{{ k }}: {{ v }}{% if not loop.last %}
+{% endif %}{% endfor %}</pre>
+        {% if r.form_body %}<pre>BODY: {{ r.form_body }}</pre>{% endif %}
+        <pre>HTTP/1.1 {{ r.status }}</pre>
+        <pre class="snippet">{{ r.resp_snippet[:400] }}</pre>
+      </details>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Send a request to see it here.</p>
+    {% endif %}
+  </details>
+  <details class="dev-detect">
+    <summary>Detected executions &amp; explanation</summary>
+    {% if solved %}
+      <table class="mini">
+        <tr><th>Token</th><th>Payload</th></tr>
+        {% for s in solved %}
+        <tr><td><code>{{ s.token }}</code></td><td><code class="wrap">{{ s.payload }}</code></td></tr>
+        {% endfor %}
+      </table>
+      <p class="ok">&#10004; Attacker-controlled JavaScript executed on this page
+        (this is what the XSSForge scanner proves with its browser oracle).</p>
+      {% if ch %}<p><span class="flag">{{ flag(ch.id) }}</span></p>{% endif %}
+    {% else %}
+      <p class="muted">Nothing detected yet. Make <code>alert(...)</code> fire here —
+        or call <code>__lab_pwn('{{ ch.id if ch else "playground" }}','token')</code> —
+        and the lab records it.</p>
+    {% endif %}
+    {% if ch %}<p class="fix"><strong>Why / fix:</strong> {{ ch.fix }}</p>{% endif %}
+  </details>
+</div>

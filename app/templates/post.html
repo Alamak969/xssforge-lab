@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block challenge %}{{ ch.id if ch }}{% endblock %}
+{% block title %}{{ post.title }} — Nova Shop Blog{% endblock %}
+{% block content %}
+<a class="back" href="/blog">← All posts</a>
+<article class="post">
+  <div class="post-hero">{{ post.cover }}</div>
+  <span class="tag cat">{{ post.tag }}</span>
+  <h1>{{ post.title }}</h1>
+  <p class="muted">{{ post.author }} · {{ post.date }}</p>
+  <p>{{ post.body }}</p>
+</article>
+
+<section class="comments">
+  <h2>Comments <span class="muted">({{ comments|length }})</span></h2>
+  {% if ch %}
+  <p class="muted">Difficulty: <b>{{ level_label(level) }}</b> · filter: <code>{{ filt }}</code></p>
+  {% endif %}
+  <form method="post" action="/blog/{{ post.id }}" class="review-form">
+    <textarea name="text" rows="2" placeholder="Add a comment…"></textarea>
+    <button type="submit">Post comment</button>
+  </form>
+  <div class="review-list">
+    {% if ch %}{{ echo|safe }}{% endif %}
+    {% for c in comments %}{% if c.author %}
+    <div class="review"><strong>{{ c.author }}</strong><p>{{ c.text }}</p></div>
+    {% endif %}{% endfor %}
+  </div>
+  {% if ch %}{% include "_devtools.html" with context %}{% endif %}
+</section>
+{% endblock %}
