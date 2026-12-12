@@ -35,9 +35,11 @@ fi
 # and php-lab/ is present.
 if command -v php >/dev/null 2>&1 && [ -d php-lab ]; then
   PHP_PORT="${XSSFORGE_PHP_LAB_PORT:-8002}"
+  # Bind loopback by default; XSSFORGE_PHP_HOST=0.0.0.0 shares it with another OS.
+  PHP_HOST="${XSSFORGE_PHP_HOST:-127.0.0.1}"
   if ! { command -v ss >/dev/null 2>&1 && ss -tln 2>/dev/null | grep -q ":$PHP_PORT "; }; then
-    (cd php-lab && nohup php -S 127.0.0.1:$PHP_PORT >/dev/null 2>&1 &)
-    echo ">> PHP storefront on http://127.0.0.1:$PHP_PORT (real .php sinks + WAF levels 1-3)"
+    (cd php-lab && nohup php -S "$PHP_HOST:$PHP_PORT" >/dev/null 2>&1 &)
+    echo ">> PHP storefront on http://$PHP_HOST:$PHP_PORT (real .php sinks + WAF levels 1-3)"
   fi
 else
   echo ">> skipping PHP storefront (php not found, or php-lab/ missing)"

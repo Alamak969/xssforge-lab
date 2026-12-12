@@ -29,8 +29,9 @@ def create_app() -> Flask:
 
 def _port_in_use(host: str, port: int) -> bool:
     """Best-effort check that mirrors Flask's bind failure without the stack."""
+    probe = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
     try:
-        with socket.create_connection((host, port), timeout=0.2):
+        with socket.create_connection((probe, port), timeout=0.2):
             return True
     except OSError:
         return False
@@ -40,18 +41,44 @@ def _is_this_lab(host: str, port: int) -> bool:
     """True when the process holding the port is this lab (same JSON marker)."""
     import urllib.request
 
+    # Windows cannot connect to 0.0.0.0 as a destination; use loopback for the
+    # wildcard bind (which also listens there anyway).
+    probe = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
     try:
         with urllib.request.urlopen(
-                "http://%s:%d/health" % (host, port), timeout=1.0) as resp:
+                "http://%s:%d/health" % (probe, port), timeout=1.0) as resp:
             return "xssforge-lab" in resp.read().decode("utf-8", "replace")
     except Exception:
         return False
 
 
-def main(quiet: bool = False) -> None:
+def _local_ips() -> list[str]:
+    """Addresses on this machine that another OS can reach (no packets sent)."""
+    ips: list[str] = []
+    for target in ("192.0.2.1", "2001:db8::1"):  # TEST-NET ranges, never routed
+        try:
+            family = socket.AF_INET if ":" not in target else socket.AF_INET6
+            with socket.socket(family, socket.SOCK_DGRAM) as s:
+                s.connect((target, 80))
+                ip = s.getsockname()[0]
+                if ip and ip not in ips:
+                    ips.append(ip)
+        except OSError:
+            pass
+    try:
+        ip = socket.gethostbyname(socket.gethostname())
+        if ip and ip not in ips and not ip.startswith("127."):
+            ips.append(ip)
+    except OSError:
+        pass
+    return ips
+
+
+def main(quiet: bool = False, host: str | None = None,
+         port: int | None = None) -> None:
     app = create_app()
-    host = os.environ.get("XSSFORGE_LAB_HOST", "127.0.0.1")
-    port = int(os.environ.get("XSSFORGE_LAB_PORT", "8000"))
+    host = host if host is not None else os.environ.get("XSSFORGE_LAB_HOST", "127.0.0.1")
+    port = port if port is not None else int(os.environ.get("XSSFORGE_LAB_PORT", "8000"))
     quiet = quiet or os.environ.get("XSSFORGE_LAB_QUIET") in ("1", "true", "yes")
     if quiet:
         # Silence per-request access logs; errors and warnings still show.
@@ -72,6 +99,17 @@ def main(quiet: bool = False) -> None:
         )
         raise SystemExit(1)
     print("XSSForge Lab running at http://%s:%d — authorized testing only" % (host, port))
+    if host in ("0.0.0.0", "::", ""):
+        # Explicitly shared: print every address the other OS can open.
+        ips = _local_ips()
+        for ip in ips:
+            shown = "[%s]" % ip if ":" in ip else ip
+            print("  reachable from Windows/Linux: http://%s:%d" % (shown, port))
+        if not ips:
+            ip = socket.gethostbyname(socket.gethostname())
+            print("  reachable from Windows/Linux: http://%s:%d" % (ip, port))
+        print("  warning: this lab is deliberately vulnerable — keep it on a "
+              "trusted LAN only.")
     try:
         app.run(host=host, port=port, debug=False, threaded=True)
     except OSError as exc:

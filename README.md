@@ -94,6 +94,33 @@ python3 -m venv .venv
 .venv/bin/python run.py                       # Windows: .venv\Scripts\python
 ```
 
+## Open the same lab from Windows and Linux
+
+Run it once and open it from either OS — like DVWA on a shared host. Bind all
+interfaces instead of loopback:
+
+```bash
+./start.sh --lan                      # Linux/macOS/WSL: 0.0.0.0:8000 + :8002
+start.bat --lan                       # Windows: 0.0.0.0:8000 + :8002
+```
+
+The banner then prints every address the other OS can use, e.g.
+`reachable from Windows/Linux: http://192.168.1.20:8000` — open that URL from
+the other machine. To share only the PHP storefront, set
+`XSSFORGE_PHP_HOST=0.0.0.0` (shell) / `set XSSFORGE_PHP_HOST=0.0.0.0` (cmd).
+
+- Firewall: allow TCP 8000/8002 once (Windows Defender prompt, or
+  `netsh advfirewall firewall add rule name="XSSForgeLab" dir=in action=allow protocol=TCP localport=8000,8002`;
+  Linux: `sudo ufw allow 8000/tcp`).
+- WSL2: `./start.sh --lan` inside WSL is reachable from Windows at
+  `http://localhost:8000` with no extra setup.
+- Progress lives in `xssforge-lab.db` **per running instance**. Share one
+  server (one DB, one scoreboard) instead of running two copies side by side;
+  `XSSFORGE_LAB_DB` can point at a shared path if you really need to.
+
+The lab is deliberately vulnerable: `--lan` defaults stay opt-in, so use it
+only on a trusted network.
+
 `./start.sh` also starts the real PHP storefront on `http://127.0.0.1:8002`
 when `php` is installed, and restarts a stale instance of this checkout if port
 8000 is already held by it. The Windows launcher skips the stale-instance kill
