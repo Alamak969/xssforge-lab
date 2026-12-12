@@ -125,7 +125,8 @@ def scan_one(scanner: str, target: str, timeout: int, browser: bool) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Scan all Nova Shop features with XSSForge.")
     ap.add_argument("--scanner", default="", help="path to xssforge.py")
-    ap.add_argument("--lab", default=os.environ.get("LAB", "http://127.0.0.1:8000"))
+    ap.add_argument("--lab", default=os.environ.get("XSSFORGE_LAB_URL",
+                                 os.environ.get("LAB", "http://127.0.0.1:8000")))
     ap.add_argument("--timeout", type=int, default=180, help="seconds per feature")
     ap.add_argument("--no-browser", action="store_true", help="skip the browser oracle")
     ap.add_argument("--only", default="", help="comma-separated ids to scan")

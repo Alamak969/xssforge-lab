@@ -1042,6 +1042,41 @@ def dashboard():
                            total=len(challenges))
 
 
+@app.route("/urls")
+def urls():
+    """Live address list — survives Wi-Fi / network changes.
+
+    Everything else derives links from whatever host the browser used, so a new
+    network only means a new URL to open. This page recomputes the machine's
+    current addresses on every request (nothing is cached or hard-coded).
+    """
+    from . import _local_ips
+
+    parsed = urlsplit("//" + request.host)
+    current = parsed.hostname or "127.0.0.1"
+    flask_port = parsed.port or int(os.environ.get("XSSFORGE_LAB_PORT", "8000"))
+    php_port = int(os.environ.get("XSSFORGE_PHP_LAB_PORT", "8002"))
+
+    def fmt(h):
+        return "[%s]" % h if ":" in h else h
+
+    rows = []
+    seen = set()
+    for ip in [current] + _local_ips() + ["127.0.0.1"]:
+        if ip in seen:
+            continue
+        seen.add(ip)
+        rows.append({
+            "host": fmt(ip),
+            "flask": "http://%s:%d" % (fmt(ip), flask_port),
+            "php": "http://%s:%d" % (fmt(ip), php_port),
+            "current": ip == current,
+            "loopback": ip in ("127.0.0.1", "::1", "localhost"),
+        })
+    return render_template("urls.html", rows=rows, flask_port=flask_port,
+                           php_port=php_port, current=fmt(current))
+
+
 @app.route("/cheatsheet")
 def cheatsheet():
     levels = ["easy", "medium", "hard"]

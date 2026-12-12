@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Addresses — XSSForge Lab{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Open the lab from any device</h1>
+  <p>Links follow the address you use, so nothing needs editing when the
+    network changes (new Wi-Fi, hotspot, VPN). This page recomputes the
+    machine's current IPv4/IPv6 addresses every time you load it — refresh
+    after switching networks.</p>
+  <p class="muted">Currently browsing as <b>{{ current }}</b>.
+    Pick the row that matches your network — <code>localhost</code> only
+    works on this machine.</p>
+</section>
+
+<section class="metrics">
+  <article><span>THIS NETWORK</span><b>{{ current }}</b>
+    <div class="muted">refresh after a network change</div></article>
+  <article><span>FLASK LAB</span><b>:{{ flask_port }}</b>
+    <div class="muted">challenges, scanner targets</div></article>
+  <article><span>PHP LAB</span><b>:{{ php_port }}</b>
+    <div class="muted">real .php sinks</div></article>
+</section>
+
+<table class="grid">
+  <thead><tr><th>Host</th><th>Flask lab</th><th>PHP storefront</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr{% if r.current %} class="on"{% endif %}>
+      <td>{{ r.host }}{% if r.current %} <b>(this one)</b>{% endif %}
+        {% if r.loopback %}<span class="muted">local only</span>{% endif %}</td>
+      <td><a href="{{ r.flask }}">{{ r.flask }}</a></td>
+      <td><a href="{{ r.php }}">{{ r.php }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<p class="muted">To share with the other OS, start with <code>--lan</code>
+  (<code>./start.sh --lan</code> or <code>start.bat --lan</code>). Without it
+  the lab listens on loopback only and the IP rows are informational.</p>
+{% endblock %}

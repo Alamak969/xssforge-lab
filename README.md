@@ -131,6 +131,23 @@ the other machine, and the PHP storefront at `http://192.168.1.20:8002`.
   server (one DB, one scoreboard) instead of running two copies side by side;
   `XSSFORGE_LAB_DB` can point at a shared path if you really need to.
 
+### Changing networks (no IP to edit)
+
+Nothing in the lab stores an address. Every link, beacon and scanner target is
+derived from the host the browser/scanner actually used, so a new Wi-Fi, hotspot
+or VPN only means opening a new URL:
+
+- Run `--lan` once; the server listens on all interfaces and keeps working when
+  the IP changes.
+- Open `/urls` (linked from the footer and the lab dashboard) — it recomputes
+  the machine's current IPv4/IPv6 addresses on every request and lists both the
+  Flask and PHP URLs.
+- Tools take the target from `XSSFORGE_LAB_URL`, e.g.
+  `XSSFORGE_LAB_URL=http://192.168.0.114:8000 python3 tools/verify_all.py`,
+  so nothing needs editing when the network changes.
+- `XSSFORGE_FLASK_URL` / `XSSFORGE_PHP_URL` exist only to pin a URL if you use a
+  reverse proxy; leave them unset for normal LAN use.
+
 The lab is deliberately vulnerable: `--lan` defaults stay opt-in, so use it
 only on a trusted network.
 

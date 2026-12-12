@@ -158,7 +158,8 @@ def deliver(driver, lab, kind, path, payload, extra):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lab", default="http://127.0.0.1:8000")
+    ap.add_argument("--lab", default=os.environ.get(
+        "XSSFORGE_LAB_URL", "http://127.0.0.1:8000"))
     ap.add_argument("--level", default="easy", choices=["easy", "medium", "hard"])
     ap.add_argument("--only", default="")
     ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox"])
