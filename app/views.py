@@ -374,7 +374,9 @@ def _php_lab_url() -> str:
 @app.context_processor
 def _inject_globals():
     cur_cid = _challenge_from_path(request.path)
-    cur_level = _stage_level(cur_cid) if cur_cid else "easy"
+    # Outside a challenge the selector must reflect the chosen global default,
+    # not a hard-coded "easy" (that made /lab look like it ignored the change).
+    cur_level = _stage_level(cur_cid) if cur_cid else _level()
     return {
         "level": cur_level,
         "stage": _stage(cur_cid) if cur_cid else 1,
@@ -424,9 +426,23 @@ _HINT_URLS = {
 
 @app.route("/level", methods=["POST"])
 def set_level():
-    # global default only used by tools/tests; not shown in the UI
+    """Header Low/Medium/High selector.
+
+    Sets the global default and, when used on a challenge page, also applies to
+    that scenario — per-scenario stages otherwise win and the selector would
+    look broken (it changed, the page did not).
+    """
     lvl = request.form.get("level", "easy")
-    session["default_stage"] = lvl if lvl in LEVELS else "easy"
+    lvl = lvl if lvl in LEVELS else "easy"
+    session["default_stage"] = lvl
+
+    ref = request.referrer or ""
+    path = urlsplit(ref).path if ref else ""
+    cid = _challenge_from_path(path) if path else None
+    if cid:
+        stages = session.get("stage") or {}
+        stages[cid] = {"easy": 1, "medium": 2, "hard": 3}[lvl]
+        session["stage"] = stages
     return redirect(request.referrer or "/lab")
 
 

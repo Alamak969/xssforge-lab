@@ -367,6 +367,19 @@ def test_stage_selector_changes_the_rendered_filter(client):
     assert "onerror" not in echo and "dialog(1)" in echo
 
 
+def test_header_level_selector_applies_everywhere(client):
+    # Outside a challenge the selector reflects the global default (it used to
+    # stay on "easy", so the change looked ignored).
+    client.post("/level", data={"level": "medium"},
+                headers={"Referer": "http://localhost/lab"})
+    assert 'data-level="medium"' in client.get("/lab").get_data(as_text=True)
+    # On a challenge page it must also override that scenario's own stage.
+    client.post("/level", data={"level": "hard"},
+                headers={"Referer": "http://localhost/search"})
+    body = client.get("/search?q=x").get_data(as_text=True)
+    assert 'data-level="hard"' in body
+
+
 def test_assistant_get_does_not_crash(client):
     r = client.get("/api/assistant")
     assert r.status_code == 200
