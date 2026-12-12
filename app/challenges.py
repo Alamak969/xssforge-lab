@@ -189,7 +189,7 @@ FEATURES = [
     # ----------------------------- blind -----------------------------------
     dict(id="blind", category="blind", level="hard", order_no=1,
          path="/reports", feature="Bug reports", context="stored",
-         title="Blind / stored for the moderator", filter_name="raw", level_gated=False,
+         title="Blind / stored for the moderator", filter_name="waf_strict", level_gated=False,
          description="Reports you submit are reviewed by staff at /admin/reports — a "
                      "back-office page you never see. Your stored payload fires there.",
          goal="Store a payload in a report; it fires when the moderator opens the queue.",

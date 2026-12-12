@@ -48,3 +48,72 @@ dynamic calls.
 
 Bans the words `alert`, then `confirm`, then `prompt`, and removes every closing
 tag; execution has to happen without any of those words or a closing tag.
+
+## Real-world mapping (OWASP CRS 4.x)
+
+The ladders are modelled on how production WAFs behave, not on "strip the word
+XSS". Rule IDs below are from the OWASP Core Rule Set
+`REQUEST-941-APPLICATION-ATTACK-XSS.conf` (CRS 4.32).
+
+| Lab rule | Real rule it models | Behaviour reproduced |
+|---|---|---|
+| `waf_low` signature pass | 941110 script tag, 941170 `javascript:`/`vbscript:` | signature blacklist after one URL-decode; content between the matched tags is **not** analysed, so any unlisted handler passes |
+| `waf_basic` keyword pass | 941120 event handler, 941160 HTML injection, 941180 node-validator deny list, 941390 dangerous JS functions | lexical keywords (`alert(`, `eval(`, `document.cookie`) plus handlers matched with a word boundary — real CRS needs whitespace/quote separators, which is exactly why `<svg/onload=…>` slips through |
+| `waf_strict` deep pass | 941100 libinjection + 941130 attribute vectors + 941210 encoded `javascript:` + PL2 941150/941320 tag handlers | double URL-decode, handler and function blocklist, tag blocklist; entities are not decoded, mirroring CRS `t:none` transform ordering |
+| `dom_low`…`dom_strict` | same rule classes, enforced client-side on the decoded fragment | a DOM sink with a JS-side regex filter — same blind spots, but the attacker controls the filter code |
+| `fn_low`…`fn_high` | 941390 (`alert|confirm|prompt|eval|atob` call syntax) | blocks call syntax only; dynamic construction (`window['ale'+'rt']`) is the real-world bypass |
+| `waf_noalert`… | 941180/941390 keyword deny lists | bans specific function words and closing tags, forcing a different sink |
+
+Normalisation order matters and is reproduced deliberately: CRS runs
+`utf8toUnicode, urlDecodeUni, htmlEntityDecode, jsDecode, cssDecode,
+removeNulls` **before** matching, so an encoded payload is evaluated in its
+decoded form while the browser later decodes entities again — the parser
+differential used by the Level 3 `srcdoc` bypass.
+
+Verify the whole claim mechanically:
+
+```bash
+python tools/waf_audit.py --php --live http://127.0.0.1:8000
+# Flask   — 33 features x 3 levels = 99 combinations
+# PHP     — ladders: text, handler, js, plus max
+# NovaWAF — real 403 engine: 10 cases, rule counts {'low': 19, 'medium': 23, 'high': 26}
+# Live    — http://127.0.0.1:8000 (Flask) / :8002 (PHP)
+# RESULT: PASS — real, distinct WAF at every level
+```
+
+It asserts, per combination: a named non-raw filter exists, it removes at least
+one probe class, the three levels are behaviourally distinct, and the documented
+bypass still survives its own filter. `--php` also checks the four PHP ladders
+(text / handler / js / max) and the real NovaWAF engine used by
+`protected.php` and `chat.php` (rule ids, anomaly threshold, expected bypass).
+`--live` replays the probes over HTTP so a filter that is defined but never
+wired into a sink fails the audit.
+
+PHP `Low` on the legacy pages (`echo.php`, `sanitize.php`, …) is the page's
+original bug, not a WAF rung — that is the "no defence" baseline. The real
+three-level WAF is `protected.php` / `chat.php`, covered by the NovaWAF section.
+
+### Rule IDs you can compare with your own WAF
+
+`waf.php` ships the same rule ids as CRS, so a bypass that works here works
+against a real ModSecurity deployment (and vice versa):
+
+| Rule | Detects | Introduced at |
+|---|---|---|
+| 941100 | `<script>` tag | Low |
+| 941110 | `javascript:` / `vbscript:` URI | Low |
+| 941170 | `alert()` call | Low |
+| 941180 | `eval()` call | Low |
+| 941160 | any inline `on*=` handler | Medium |
+| 941150 | `confirm()` call | Medium |
+| 941240 | `<svg>` / `<math>` vector | Medium |
+| 941161 | `prompt()` call | High |
+| 941250 | `<iframe>` tag | High |
+| 930100/930110 | `../` traversal / sensitive path | Low |
+| 932100/932110 | shell function / interpreter | Low |
+| 942100–942230 | UNION/time/stacked SQLi | Low → High |
+| 913100 | scanner User-Agent | All |
+
+The engine is an anomaly scorer: every match adds its CRS severity weight
+(critical 5, error 4, warning 2) and the request is denied at the CRS default
+threshold of 5.

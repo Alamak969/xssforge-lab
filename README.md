@@ -168,6 +168,9 @@ docker compose up --build   # binds 127.0.0.1:8000 only
 
 - [Challenge map](docs/CHALLENGES.md) — every ID, feature, URL and per-stage vector.
 - [WAF ladder](docs/WAF.md) — how the three filter families work.
+- Verify the claim mechanically: `python tools/waf_audit.py --php --live
+  http://127.0.0.1:8000` checks all 99 Flask combinations, the four PHP
+  ladders, the real NovaWAF engine and the live sinks (see below).
 - [PHP lab](docs/PHP-LAB.md) — real PHP sinks and the NovaWAF levels.
 - [Development](docs/DEVELOPMENT.md) — tests, headless verification, scanner integration.
 
