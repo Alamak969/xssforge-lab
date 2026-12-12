@@ -1,9 +1,11 @@
 <?php
 /* Account activation — the onclick handler is built from user input.
- * Nothing fires until the button is clicked (an interaction sink). */
+ * Nothing fires until the button is clicked (an interaction sink). The shared
+ * handler ladder applies at Medium/High. */
 include "inc.php";
-page_top("Activate account", "php-handler", "handler");
-$msg = $_GET["msg"] ?? "";
+$level = lab_level();
+page_top("Activate account", "php-handler", "handler", true);
+$msg = lab_filter_handler($_GET["msg"] ?? "", $level);
 ?>
 <div class="two-col">
   <div class="panel">

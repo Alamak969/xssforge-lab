@@ -2,6 +2,7 @@
 /* Shared storefront chrome for the real PHP lab (NovaShop Classic). */
 
 require_once __DIR__ . "/data.php";
+require_once __DIR__ . "/guard.php";
 
 function e($v): string {
     return htmlspecialchars((string) $v, ENT_QUOTES, "UTF-8");
@@ -31,18 +32,23 @@ function product_card(array $p, int $id): string {
  * Emit the site header. $challenge is exposed as data-challenge so the
  * execution beacon can attribute alerts (the main lab maps unknown ids to
  * its playground telemetry). $active overrides the nav highlight.
+ * $ladder = true shows the Low/Medium/High selector for stageable pages.
  */
-function page_top(string $title, string $challenge = "php-lab", string $active = ""): void {
+function page_top(string $title, string $challenge = "php-lab", string $active = "", bool $ladder = false): void {
     static $started = false;
     if ($active === "") {
         $active = basename($_SERVER["PHP_SELF"] ?? "index.php", ".php");
         if ($active === "page") $active = "news";
         if ($active === "product") $active = "shop";
     }
-    echo '<!doctype html><html lang="en" data-challenge="' . e($challenge) . '" data-lab="http://127.0.0.1:8000">' . "\n";
+    $level = lab_level();
+    echo '<!doctype html><html lang="en" data-challenge="' . e($challenge)
+       . '" data-level="' . e($level) . '" data-stages="' . ($ladder ? "1" : "0")
+       . '" data-lab="http://127.0.0.1:8000">' . "\n";
     echo '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
     echo '<title>' . e($title) . ' — NovaShop Classic</title>';
     echo '<link rel="stylesheet" href="assets/site.css">';
+    echo '<script src="hook.js"></script>';
     echo '<script>try{if(localStorage.getItem("nova-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>';
     echo '</head><body>';
 
@@ -60,6 +66,7 @@ function page_top(string $title, string $challenge = "php-lab", string $active =
        . nav_link("page.php?page=index", "News", $active, "news")
        . nav_link("legacy.php", "Guestbook", $active, "legacy")
        . nav_link("request.php", "Support", $active, "request")
+       . nav_link("chat.php", "Assistant", $active, "chat")
        . '<a class="pill" href="self.php">Track order</a>'
        . '<a class="pill" href="protected.php">WAF demo</a>'
        . nav_link("lab.php", "Challenges", $active, "lab")
@@ -70,6 +77,10 @@ function page_top(string $title, string $challenge = "php-lab", string $active =
     echo '<div class="subbar"><div class="wrap"><span><b>Real PHP</b> · this storefront is served by '
        . '<code>php -S</code> on port 8002 — view the source of any page</span>'
        . '<span>Signed in as <b>guest</b> · Cart (0)</span></div></div>';
+
+    if ($ladder) {
+        echo '<div class="wrap"><div class="level-wrap">' . lab_level_bar($level) . '</div></div>';
+    }
 
     echo '<div class="wrap"><div class="crumb"><a href="index.php">Home</a>';
     if (strtolower($title) !== "home") echo ' / ' . e($title);
@@ -95,6 +106,8 @@ function page_bottom(string $source_file, string $extra = ""): void {
        . '<a href="page.php?page=index">Delivery &amp; returns</a><a href="handler.php">Activate account</a></div>'
        . '<div><h4>For the lab</h4><a href="lab.php">Challenge dashboard</a>'
        . '<a href="answers.php">Answers &amp; payloads</a>'
+       . '<a href="chat.php">Nova Assistant (hardest WAF)</a>'
+       . '<a href="script.php">Live suggestions</a>'
        . '<a href="protected.php">WAF demo (levels 1–3)</a><a href="waf-log.php">WAF audit log</a>'
        . '<a href="ua.php">Visitor log</a><a href="admin.php">Staff console</a>'
        . '<a href="http://127.0.0.1:8000/cheatsheet">XSS cheatsheet</a></div>'
@@ -104,6 +117,5 @@ function page_bottom(string $source_file, string $extra = ""): void {
        . '<a href="answers.php">every page has a known flaw</a></span></div></div></footer>';
 
     echo '<script src="assets/site.js"></script>';
-    echo '<script src="hook.js"></script>';
     echo '</body></html>';
 }

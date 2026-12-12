@@ -1,7 +1,9 @@
 <?php
-/* Staff console — renders logged visits, including the raw User-Agent. */
+/* Staff console — renders logged visits, including the raw User-Agent.
+ * The stored UA runs through the shared text ladder at Medium/High. */
 include "inc.php";
-page_top("Staff console", "php-blind", "admin");
+$level = lab_level();
+page_top("Staff console", "php-blind", "admin", true);
 
 $rows = file_exists(__DIR__ . "/visitors.log.php")
     ? file(__DIR__ . "/visitors.log.php") : [];
@@ -20,7 +22,7 @@ $rows = file_exists(__DIR__ . "/visitors.log.php")
         $found = true;
         echo '<div class="sink"><b>' . htmlspecialchars($d["name"] ?? "", ENT_QUOTES)
            . '</b> · ' . htmlspecialchars($d["t"] ?? "", ENT_QUOTES)
-           . '<br><span class="mono">UA: ' . ($d["ua"] ?? "") . '</span></div>';
+           . '<br><span class="mono">UA: ' . lab_filter_text($d["ua"] ?? "", $level) . '</span></div>';
     }
     if (!$found) echo '<p class="muted">No visits logged yet. <a href="ua.php">Add one →</a></p>';
     ?>

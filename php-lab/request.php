@@ -1,8 +1,9 @@
 <?php
 /* Contact form — $_REQUEST merges GET + POST + COOKIE. */
 include "inc.php";
-page_top("Contact support", "php-request", "request");
-$note = $_REQUEST["note"] ?? "";
+$level = lab_level();
+page_top("Contact support", "php-request", "request", true);
+$note = lab_filter_text($_REQUEST["note"] ?? "", $level);
 ?>
 <div class="two-col">
   <div class="panel">

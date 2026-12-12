@@ -3,67 +3,92 @@
  *
  * The cards are metadata only — no payloads. A card turns green when hook.js
  * sees an alert/confirm/prompt fire on that page (localStorage, per browser).
- * The matching payloads live on answers.php. */
+ * The matching payloads live on answers.php.
+ *
+ * Difficulty mirrors the Flask lab: Low / Medium / High per browser. Stageable
+ * pages apply php-lab/guard.php; technique pages (PHP_SELF, the ENT_COMPAT
+ * attribute, LFI) stay single-stage and are labelled as such.
+ */
 include "inc.php";
 
 $base = site_base();
+$level = lab_level();
 
-/* id matches data-challenge in page_top(), so hook.js can mark it solved. */
+/* id matches data-challenge in page_top(), so hook.js can mark it solved.
+ * "stages" => true pages honour the shared Low/Medium/High ladder. */
 $challenges = [
     ["id" => "php-echo", "title" => "Legacy search", "cat" => "reflected",
-     "level" => "Low", "url" => "echo.php?q=audio",
-     "desc" => "The search results line is built with a raw echo.",
-     "hint" => "Query string is reflected as HTML."],
+     "level" => "1–3", "stages" => true, "url" => "echo.php?q=audio",
+     "desc" => "The search results line is echoed without escaping.",
+     "hint" => "Low is raw; higher levels block tags and handlers."],
 
     ["id" => "php-self", "title" => "Order tracking", "cat" => "reflected",
-     "level" => "Low", "url" => "self.php?id=NS-10482",
+     "level" => "single", "stages" => false, "url" => "self.php?id=NS-10482",
      "desc" => "The form action is built from the script path.",
      "hint" => "What happens if the path contains markup?"],
 
     ["id" => "php-legacy", "title" => "Guestbook", "cat" => "reflected",
-     "level" => "Low", "url" => "legacy.php?msg=hello",
+     "level" => "single", "stages" => false, "url" => "legacy.php?msg=hello",
      "desc" => "The guestbook preview escapes the wrong quote.",
      "hint" => "The value sits inside a single-quoted attribute."],
 
     ["id" => "php-sanitize", "title" => "Product reviews", "cat" => "reflected",
-     "level" => "Low", "url" => "sanitize.php?msg=Great%20product!",
-     "desc" => "addslashes() is treated as an XSS defence.",
+     "level" => "1–3", "stages" => true, "url" => "sanitize.php?msg=Great%20product!",
+     "desc" => "addslashes() is treated as an XSS defence at Low.",
      "hint" => "Quotes are escaped; tags are not."],
 
     ["id" => "php-strip", "title" => "Comment box", "cat" => "reflected",
-     "level" => "Low", "url" => "strip_tags.php?msg=hello",
-     "desc" => "An allowlist strip_tags() keeps whole tags.",
+     "level" => "1–3", "stages" => true, "url" => "strip_tags.php?msg=hello",
+     "desc" => "An allowlist strip_tags() keeps whole tags at Low.",
      "hint" => "An allowed tag can still carry a handler."],
 
     ["id" => "php-request", "title" => "Contact support", "cat" => "reflected",
-     "level" => "Low", "url" => "request.php?note=hello",
+     "level" => "1–3", "stages" => true, "url" => "request.php?note=hello",
      "desc" => "$_REQUEST merges GET, POST and cookies.",
      "hint" => "Try more than one input channel."],
 
     ["id" => "php-handler", "title" => "Activate account", "cat" => "manual",
-     "level" => "Low", "url" => "handler.php?msg=alert(1)",
+     "level" => "1–3", "stages" => true, "url" => "handler.php?msg=alert(1)",
      "desc" => "Input becomes an inline onclick handler.",
      "hint" => "Nothing fires until the button is clicked."],
 
     ["id" => "php-waf", "title" => "NovaWAF demo", "cat" => "waf",
-     "level" => "1–3", "url" => "protected.php?level=low",
+     "level" => "1–3", "stages" => true, "url" => "protected.php",
      "desc" => "CRS-style signatures plus anomaly scoring; three paranoia levels.",
      "hint" => "Each level blocks a different syntax category."],
 
     ["id" => "php-blind", "title" => "Visitor log → Staff console", "cat" => "blind",
-     "level" => "Medium", "url" => "ua.php",
+     "level" => "1–3", "stages" => true, "url" => "ua.php",
      "desc" => "The raw User-Agent is stored and rendered for the moderator.",
      "hint" => "Write the log, then open the staff console."],
 
     ["id" => "php-lfi", "title" => "News include", "cat" => "lfi",
-     "level" => "High", "url" => "page.php?page=index",
+     "level" => "single", "stages" => false, "url" => "page.php?page=index",
      "desc" => 'include("pages/" . $_GET["page"] . ".php") escapes its directory.',
      "hint" => "The visitor log is a writable file in the parent directory."],
+
+    ["id" => "php-script", "title" => "Live suggestions", "cat" => "reflected",
+     "level" => "1–3", "stages" => true, "url" => "script.php?q=headphones",
+     "desc" => "The query is interpolated into an inline script block.",
+     "hint" => "The HTML parser ends a script element at </script>, whatever JS thinks."],
+
+    ["id" => "php-chat", "title" => "Nova Assistant", "cat" => "ai",
+     "level" => "max WAF", "stages" => false, "url" => "chat.php",
+     "desc" => "A real live-chat assistant renders the shopper's message as HTML.",
+     "hint" => "Hardest WAF: script tags, handlers, dialog words and srcdoc are gone."],
 ];
 
 $counts = [];
 foreach ($challenges as $c) {
     $counts[$c["cat"]] = ($counts[$c["cat"]] ?? 0) + 1;
+}
+
+/* Per-level open URL: stageable cards carry ?level=; technique cards do not. */
+function lab_card_url(array $c, string $level): string {
+    if (empty($c["stages"])) return $c["url"];
+    $url = $c["url"];
+    $sep = strpos($url, "?") === false ? "?" : "&";
+    return $url . $sep . "level=" . urlencode($level);
 }
 
 page_top("Challenge dashboard", "php-lab", "lab");
@@ -72,7 +97,7 @@ page_top("Challenge dashboard", "php-lab", "lab");
   <div>
     <div class="kicker">Real PHP · port 8002</div>
     <h1>PHP challenge dashboard</h1>
-    <p class="lead">Ten real PHP sinks, one storefront. Pick a card, find the bug,
+    <p class="lead">Twelve real PHP sinks, one storefront. Pick a difficulty, pick a card,
       and watch it turn green when your JavaScript actually executes.</p>
     <div class="actions">
       <a class="btn" href="answers.php">Open answers &amp; payloads</a>
@@ -86,10 +111,30 @@ page_top("Challenge dashboard", "php-lab", "lab");
   </div>
 </div>
 
+<div class="level-hero">
+  <div class="level-hero-key">
+    <b>Difficulty</b>
+    <span class="muted">Same idea as the Flask lab: each stage changes the defence.</span>
+  </div>
+  <div class="level-hero-pills">
+    <?php foreach (LAB_LEVELS as $key): ?>
+    <a class="level-hero-pill<?php echo $key === $level ? " on" : ""; ?>"
+       href="<?php echo e("lab.php?level=" . $key); ?>">
+      <b><?php echo e(lab_level_label($key)); ?></b>
+      <span><?php echo [
+          "low" => "legacy code, no defence",
+          "medium" => "tags + JS URIs blocked",
+          "high" => "handlers + functions blocked",
+      ][$key]; ?></span>
+    </a>
+    <?php endforeach; ?>
+  </div>
+</div>
+
 <div class="lab-toolbar">
   <div class="lab-tabs" role="tablist">
     <button class="on" type="button" data-cat="all">All <span><?php echo count($challenges); ?></span></button>
-    <?php foreach (["reflected", "manual", "waf", "blind", "lfi"] as $cat): ?>
+    <?php foreach (["reflected", "manual", "waf", "blind", "lfi", "ai"] as $cat): ?>
     <button type="button" data-cat="<?php echo e($cat); ?>"><?php echo e(ucfirst($cat)); ?>
       <span><?php echo (int) ($counts[$cat] ?? 0); ?></span></button>
     <?php endforeach; ?>
@@ -101,21 +146,25 @@ page_top("Challenge dashboard", "php-lab", "lab");
   <?php foreach ($challenges as $i => $c): ?>
   <article class="ch-card" data-id="<?php echo e($c["id"]); ?>"
            data-cat="<?php echo e($c["cat"]); ?>"
+           data-stages="<?php echo empty($c["stages"]) ? "0" : "1"; ?>"
            data-search="<?php echo e(strtolower($c["title"] . " " . $c["desc"] . " " . $c["hint"])); ?>">
     <div class="ch-top">
       <span class="ch-num"><?php echo str_pad((string) ($i + 1), 2, "0", STR_PAD_LEFT); ?></span>
       <span class="tag <?php echo e($c["cat"]); ?>"><?php echo e($c["cat"]); ?></span>
-      <span class="ch-level"><?php echo e($c["level"]); ?></span>
-      <span class="ch-done" title="Solved in this browser">✓ solved</span>
+      <span class="ch-level"><?php echo empty($c["stages"]) ? "single technique" : "levels 1–3"; ?></span>
+      <span class="ch-done" title="Solved at this level in this browser">✓ solved</span>
     </div>
     <h3><?php echo e($c["title"]); ?></h3>
     <p class="muted"><?php echo e($c["desc"]); ?></p>
     <p class="ch-hint">💡 <?php echo e($c["hint"]); ?></p>
     <div class="ch-actions">
-      <a class="btn" href="<?php echo e($c["url"]); ?>">Open challenge</a>
-      <?php if ($c["id"] === "php-waf"): ?>
-      <a class="ch-alt" href="protected.php?level=medium">L2</a>
-      <a class="ch-alt" href="protected.php?level=high">L3</a>
+      <a class="btn" href="<?php echo e(lab_card_url($c, $level)); ?>">Open challenge</a>
+      <?php if (!empty($c["stages"])): ?>
+      <?php foreach (LAB_LEVELS as $key): ?>
+      <a class="ch-alt<?php echo $key === $level ? " cur" : ""; ?>"
+         href="<?php echo e(lab_card_url($c, $key)); ?>"
+         title="Open at <?php echo e(lab_level_label($key)); ?>"><?php echo e(substr(lab_level_label($key), 0, 1)); ?></a>
+      <?php endforeach; ?>
       <?php endif; ?>
       <a class="ch-alt" href="answers.php">Answers</a>
     </div>
@@ -128,8 +177,8 @@ page_top("Challenge dashboard", "php-lab", "lab");
   <div>
     <b>How progress works</b>
     <div class="muted" style="font-size:13px">The same hook that beacons executions to the
-      Flask lab also records the challenge id in this browser. Progress is local —
-      clearing site data resets it.</div>
+      Flask lab also records the challenge id and difficulty in this browser. Progress is
+      local — clearing site data resets it. Technique pages have one stage only.</div>
   </div>
   <div class="actions">
     <a class="btn ghost" href="waf-log.php">WAF audit log</a>
@@ -143,12 +192,18 @@ $script = <<<'HTML'
 (function () {
   "use strict";
   var KEY = "nova-php-solved";
+  var LEVEL = document.documentElement.getAttribute("data-level") || "low";
   var cards = Array.prototype.slice.call(document.querySelectorAll(".ch-card"));
   var fill = document.getElementById("score-fill");
   var countEl = document.getElementById("solved-count");
   var search = document.getElementById("lab-search");
   var empty = document.getElementById("lab-empty");
   var activeCat = "all";
+
+  function cardKey(card) {
+    var stages = card.getAttribute("data-stages") === "1";
+    return card.getAttribute("data-id") + "@" + (stages ? LEVEL : "single");
+  }
 
   function readSolved() {
     try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }
@@ -159,7 +214,7 @@ $script = <<<'HTML'
     var solved = readSolved();
     var n = 0;
     cards.forEach(function (card) {
-      var done = !!solved[card.getAttribute("data-id")];
+      var done = !!solved[cardKey(card)];
       card.classList.toggle("solved", done);
       if (done) n++;
     });

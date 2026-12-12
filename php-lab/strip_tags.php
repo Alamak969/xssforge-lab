@@ -1,8 +1,15 @@
 <?php
-/* Comment box — strip_tags() with an allowlist as "sanitization". */
+/* Comment box — strip_tags() with an allowlist as "sanitization" at Low; the
+ * shared ladder applies at Medium/High. */
 include "inc.php";
-page_top("Comment box", "php-strip", "reviews");
+$level = lab_level();
+page_top("Comment box", "php-strip", "reviews", true);
 $msg = $_GET["msg"] ?? "";
+if ($level === "low") {
+    $shown = strip_tags($msg, "<img><svg><a><p>");
+} else {
+    $shown = lab_filter_text($msg, $level);
+}
 ?>
 <div class="two-col">
   <div class="panel">
@@ -15,7 +22,7 @@ $msg = $_GET["msg"] ?? "";
     <p class="muted" style="margin-top:20px">Preview:</p>
     <?php
     // THE BUG: an allowlist keeps allowed tags whole — handlers and all.
-    echo '<div class="sink">' . strip_tags($msg, "<img><svg><a><p>") . '</div>';
+    echo '<div class="sink">' . $shown . '</div>';
     ?>
     <p class="note">Basic formatting is allowed: <code>&lt;img&gt;</code>,
       <code>&lt;svg&gt;</code>, <code>&lt;a&gt;</code> and <code>&lt;p&gt;</code>.

@@ -51,7 +51,8 @@ profile, settings and more — across three difficulty stages.
 
 | PHP challenge dashboard | |
 |-------------------------|---|
-| ![PHP challenge dashboard](docs/screenshots/php-dashboard.png) | Ten real PHP sinks with per-browser progress at `http://127.0.0.1:8002/lab.php`. |
+| ![PHP challenge dashboard](docs/screenshots/php-dashboard.png) | Twelve real PHP sinks with per-browser, per-level progress at `http://127.0.0.1:8002/lab.php`. |
+| ![Nova Assistant](docs/screenshots/php-chat.png) | **Nova Assistant** — a real live chat with session history and the hardest WAF, at `http://127.0.0.1:8002/chat.php`. |
 
 ## Quick start (no Docker)
 

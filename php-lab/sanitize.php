@@ -1,8 +1,15 @@
 <?php
-/* Product reviews — addslashes() used as "security". */
+/* Product reviews — addslashes() used as "security" at Low; the shared ladder
+ * takes over at Medium/High. */
 include "inc.php";
-page_top("Product reviews", "php-sanitize", "reviews");
+$level = lab_level();
+page_top("Product reviews", "php-sanitize", "reviews", true);
 $msg = $_GET["msg"] ?? "";
+if ($level === "low") {
+    $shown = addslashes($msg);
+} else {
+    $shown = lab_filter_text($msg, $level);
+}
 ?>
 <div class="two-col">
   <div class="panel">
@@ -14,8 +21,9 @@ $msg = $_GET["msg"] ?? "";
     </form>
     <p class="muted" style="margin-top:20px">Published comment:</p>
     <?php
-    // THE BUG: addslashes() escapes quotes, not HTML.
-    echo '<p class="sink">' . addslashes($msg) . '</p>';
+    // THE BUG: addslashes() escapes quotes, not HTML. At higher levels the
+    // shared filter is still imperfect in the same documented way.
+    echo '<p class="sink">' . $shown . '</p>';
     ?>
     <p class="note">All reviews are moderated within one business day. Reviews that
       contain links may be delayed.</p>

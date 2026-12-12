@@ -8,6 +8,8 @@ $level = $_GET["level"] ?? "";
 if ($level === "" && isset($_GET["mode"])) {
     $level = [1 => "low", 2 => "medium", 3 => "high"][(int) $_GET["mode"]] ?? "low";
 }
+// No explicit WAF level: follow the storefront's Low/Medium/High selector.
+if ($level === "") $level = lab_level();
 if (!in_array($level, ["low", "medium", "high"], true)) $level = "low";
 
 $q = $_GET["q"] ?? "";

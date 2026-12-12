@@ -182,3 +182,48 @@ tr:last-child td{border-bottom:0}
 html.dark .tag.blind{color:#c297ff}
 .tag.lfi{background:rgba(122,43,214,.14);color:#7a2bd6}
 @media(max-width:900px){.lab-hero{grid-template-columns:1fr}.challenge-grid{grid-template-columns:1fr}.lab-score{display:flex;gap:16px;align-items:center;text-align:left}.score-ring{margin:0}.score-bar{flex:1}.linkbtn{margin:0}}
+
+/* ---- shared Low / Medium / High ladder ---------------------------------- */
+.level-wrap{margin:10px 0 0}
+.level-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;box-shadow:var(--shadow)}
+.level-key{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.level-pill{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--ink-2);background:var(--bg)}
+.level-pill:hover{text-decoration:none;border-color:var(--brand);color:var(--brand)}
+.level-pill.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.level-note{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.level-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:space-between;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;box-shadow:var(--shadow)}
+.level-hero-key b{display:block;font-size:13px}
+.level-hero-key .muted{font-size:11.5px}
+.level-hero-pills{display:flex;gap:8px;flex-wrap:wrap}
+.level-hero-pill{display:flex;flex-direction:column;gap:1px;min-width:132px;border:1px solid var(--line);border-radius:11px;padding:8px 12px;background:var(--bg);color:var(--ink-2)}
+.level-hero-pill:hover{text-decoration:none;border-color:var(--brand)}
+.level-hero-pill b{font-size:13px}
+.level-hero-pill span{font-size:10.5px;color:var(--muted)}
+.level-hero-pill.on{background:linear-gradient(180deg,rgba(215,50,17,.1),var(--panel));border-color:var(--brand)}
+.level-hero-pill.on b{color:var(--brand)}
+.ch-actions .ch-alt.cur{color:#fff;background:var(--brand);border-color:var(--brand);border-radius:6px;padding:2px 7px}
+@media(max-width:700px){.level-note{margin-left:0}.level-hero-pill{min-width:0;flex:1}}
+
+/* ---- Nova Assistant / live chat ---------------------------------------- */
+.chat-panel{display:flex;flex-direction:column;gap:14px}
+.chat-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.chat-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2))}
+.chat-thread{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding:4px 2px}
+.chat-msg{display:flex}
+.chat-msg.me{justify-content:flex-end}
+.chat-msg .bubble{max-width:82%;padding:10px 13px;border-radius:14px;background:var(--code);font-size:14px;overflow-wrap:anywhere}
+.chat-msg.me .bubble{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff}
+.chat-msg.bot .bubble{border-bottom-left-radius:4px}
+.chat-msg.me .bubble{border-bottom-right-radius:4px}
+.chat-msg .bubble h1,.chat-msg .bubble h2{margin:0 0 4px;font-size:17px}
+.chat-form{display:flex;gap:8px}
+.chat-form input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);color:var(--ink);font:inherit}
+.chat-chips{display:flex;gap:7px;flex-wrap:wrap}
+.chat-chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink-2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
+.chat-chips button:hover{border-color:var(--brand);color:var(--brand)}
+.sink-list{display:flex;flex-direction:column;gap:2px}
+.tag.ai{background:rgba(215,50,17,.12);color:var(--brand)}
+.tag.get{background:rgba(6,122,82,.12);color:var(--ok)}
+.tag.click{background:rgba(180,83,9,.14);color:var(--warn)}
+.tag.header{background:rgba(122,43,214,.14);color:#7a2bd6}
+html.dark .tag.header{color:#c297ff}

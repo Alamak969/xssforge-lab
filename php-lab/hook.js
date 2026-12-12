@@ -7,14 +7,17 @@
   var root = document.documentElement;
   var api = (root && root.getAttribute("data-lab")) || "http://127.0.0.1:8000";
   var ch = (root && root.getAttribute("data-challenge")) || "playground";
+  var level = (root && root.getAttribute("data-level")) || "low";
+  var stages = (root && root.getAttribute("data-stages")) === "1";
 
   // Local progress for lab.php: only a real dialog proves execution here.
+  // Stageable pages record per difficulty; technique pages record once.
   function markSolved() {
     if (!ch || ch.indexOf("php-") !== 0) return;
     try {
       var key = "nova-php-solved";
       var solved = JSON.parse(localStorage.getItem(key) || "{}") || {};
-      solved[ch] = Date.now();
+      solved[ch + "@" + (stages ? level : "single")] = Date.now();
       localStorage.setItem(key, JSON.stringify(solved));
     } catch (e) { /* private mode / storage disabled */ }
   }

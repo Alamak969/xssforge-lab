@@ -13,6 +13,29 @@ the buggy line. The flaws are real PHP behaviour, not emulation:
 is running: it lists every sink, filters by category, and turns a card green
 when `hook.js` sees a dialog fire on that page (progress is stored per browser).
 
+## Difficulty — Low / Medium / High (like the Flask lab)
+
+The storefront has the same three-stage idea as the `:8000` lab. Pick a level on
+the dashboard or on any challenge page; it is stored in a cookie so reloads and
+links keep it. The rung changes the *defence category*, not its strength:
+
+| Level | Defence applied to stageable sinks | Bypass family |
+|-------|-----------------------------------|---------------|
+| Low | the page's original bug (`echo`, `addslashes`, `strip_tags`, raw `$_REQUEST`) | the documented payload |
+| Medium | removes `<script>` tags and `javascript:`/`vbscript:` URIs | any event handler, e.g. `<img src=x onerror=confirm(1)>` |
+| High | also strips every `on*=` handler and `alert`/`confirm`/`prompt`, plus plugin tags | entities are never decoded: `<iframe srcdoc="&lt;script&gt;parent.eval(atob('…'))&lt;/script&gt;">` |
+
+`handler.php` uses the attribute-specific rung: Low `alert(1)`, Medium
+`confirm(1)` (the word `alert` is removed), High `&#97;lert(1)` (the browser
+decodes the character reference inside the `onclick` attribute).
+
+Stageable pages: `echo.php`, `sanitize.php`, `strip_tags.php`, `request.php`,
+`handler.php`, and the blind `User-Agent` rendered in `admin.php`. Technique
+pages keep their single context (PHP_SELF path, `ENT_COMPAT` single-quoted
+attribute, `onclick`, LFI) and are labelled **single technique** on the
+dashboard. `protected.php` follows the same global level by default, and still
+accepts `?level=low|medium|high` explicitly.
+
 | Page | The bug |
 |---|---|
 | `echo.php?q=` | raw `echo $_GET["q"]` into the results line |
@@ -24,7 +47,19 @@ when `hook.js` sees a dialog fire on that page (progress is stored per browser).
 | `handler.php?msg=` | input becomes an inline `onclick` handler (click to fire) |
 | `ua.php` → `admin.php` | blind XSS: the raw `User-Agent` is rendered in the staff console |
 | `page.php?page=` | LFI: `include("pages/" . $page . ".php")` → log poisoning |
+| `script.php?q=` | live suggestions: the query is interpolated into an inline `<script>`; `</script>` breaks out of it |
+| `chat.php` | **Nova Assistant**: a real live chat (session history, intent replies) that renders the shopper's message as HTML behind the hardest WAF |
 | `protected.php?level=low` / `medium` / `high` | regex WAF, three real paranoia levels |
+
+The assistant is self-contained — no API key, no network model. It keeps the
+conversation in the PHP session, answers order/return/product intents from the
+catalogue, and runs `lab_filter_max()` on every message: script tags (open
+*and* close), all `on*=` handlers, `alert/confirm/prompt/eval/Function`,
+`javascript:`/`vbscript:`, `srcdoc`, `data:text/html` and plugin tags, to a
+fixed point. The blind spot is the same one real WAFs have: it inspects bytes
+only. `<iframe src=javas&#99;ript:parent[&apos;ale&apos;+&apos;rt&apos;](1)>`
+passes the filter and the browser decodes the entity into `javascript:` — the
+dialog fires in the hooked parent window.
 
 ## WAF demo — levels 1/2/3
 
