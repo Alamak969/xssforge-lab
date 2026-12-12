@@ -25,7 +25,7 @@
   <div class="panel-head">
     <h2>Challenges</h2>
     <div style="display:flex; gap:16px; align-items:center">
-      <span class="muted">Score <b>{{ score }}</b> · {{ total_solved }}/{{ total }} solved</span>
+      <span class="score-chip">Score <b>{{ score }}</b><i>{{ total_solved }}/{{ total }} solved</i></span>
       <form class="level-pick" method="post" action="/level">
         <select name="level" onchange="this.form.submit()">
           {% for l in all_levels %}<option value="{{ l }}" {% if l == level %}selected{% endif %}>{{ level_label(l) }}</option>{% endfor %}
