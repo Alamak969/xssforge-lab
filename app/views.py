@@ -292,17 +292,22 @@ def _allowed_origin() -> str | None:
     """Local sub-labs only: the PHP storefront on :8002 beacons executions here.
 
     Same-origin requests need no CORS header, so we echo an Origin only when it
-    is a loopback host. This keeps the endpoint from being writable by any
-    random web page the browser happens to have open.
+    is loopback *or* the same machine name the lab itself was reached on (LAN
+    sharing between Windows and Linux keeps :8000 and :8002 on one host). This
+    keeps the endpoint from being writable by any random web page the browser
+    happens to have open.
     """
     origin = request.headers.get("Origin", "")
     if not origin:
         return None
     try:
         host = urlsplit(origin).hostname
+        lab_host = urlsplit("//" + request.host).hostname
     except ValueError:
         return None
-    return origin if host in ("127.0.0.1", "localhost", "::1") else None
+    if host in ("127.0.0.1", "localhost", "::1"):
+        return origin
+    return origin if host and host == lab_host else None
 
 
 @app.after_request

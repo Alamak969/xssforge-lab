@@ -101,7 +101,7 @@ page_top("Challenge dashboard", "php-lab", "lab");
       and watch it turn green when your JavaScript actually executes.</p>
     <div class="actions">
       <a class="btn" href="answers.php">Open answers &amp; payloads</a>
-      <a class="btn ghost" href="http://127.0.0.1:8000/lab">Flask lab dashboard →</a>
+      <a class="btn ghost" href="<?php echo e(flask_base()); ?>/lab">Flask lab dashboard →</a>
     </div>
   </div>
   <div class="lab-score">

@@ -12,6 +12,19 @@ function site_base(): string {
     return "http://" . ($_SERVER["HTTP_HOST"] ?? "127.0.0.1:8002");
 }
 
+/**
+ * Base URL of the Flask lab (:8000) *as seen by this browser* — so a PHP page
+ * opened from another OS (Windows -> Linux host) beacons to the right machine
+ * instead of that machine's own loopback. XSSFORGE_FLASK_URL overrides.
+ */
+function flask_base(): string {
+    $env = getenv("XSSFORGE_FLASK_URL");
+    if ($env !== false && $env !== "") return rtrim($env, "/");
+    $host = $_SERVER["HTTP_HOST"] ?? "127.0.0.1:8002";
+    $host = preg_replace('/:\d+$/', '', $host);
+    return "http://" . $host . ":8000";
+}
+
 function nav_link(string $href, string $label, string $active, string $key): string {
     $cls = $key === $active ? ' class="on"' : "";
     return '<a href="' . e($href) . '"' . $cls . '>' . e($label) . '</a>';
@@ -44,7 +57,7 @@ function page_top(string $title, string $challenge = "php-lab", string $active =
     $level = lab_level();
     echo '<!doctype html><html lang="en" data-challenge="' . e($challenge)
        . '" data-level="' . e($level) . '" data-stages="' . ($ladder ? "1" : "0")
-       . '" data-lab="http://127.0.0.1:8000">' . "\n";
+       . '" data-lab="' . e(flask_base()) . '">' . "\n";
     echo '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
     echo '<title>' . e($title) . ' — NovaShop Classic</title>';
     echo '<link rel="stylesheet" href="assets/site.css">';
@@ -71,7 +84,7 @@ function page_top(string $title, string $challenge = "php-lab", string $active =
        . '<a class="pill" href="protected.php">WAF demo</a>'
        . nav_link("lab.php", "Challenges", $active, "lab")
        . '<button class="pill theme-btn" id="theme-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">🌓</button>'
-       . '<a class="pill" href="http://127.0.0.1:8000/lab" title="Back to the Flask lab">← Lab</a>'
+       . '<a class="pill" href="' . e(flask_base()) . '/lab" title="Back to the Flask lab">← Lab</a>'
        . '</nav></div></header>';
 
     echo '<div class="subbar"><div class="wrap"><span><b>Real PHP</b> · this storefront is served by '
@@ -110,7 +123,7 @@ function page_bottom(string $source_file, string $extra = ""): void {
        . '<a href="script.php">Live suggestions</a>'
        . '<a href="protected.php">WAF demo (levels 1–3)</a><a href="waf-log.php">WAF audit log</a>'
        . '<a href="ua.php">Visitor log</a><a href="admin.php">Staff console</a>'
-       . '<a href="http://127.0.0.1:8000/cheatsheet">XSS cheatsheet</a></div>'
+       . '<a href="' . e(flask_base()) . '/cheatsheet">XSS cheatsheet</a></div>'
        . '</div>'
        . '<div class="fine"><span>© 2026 NovaShop Classic. A deliberately vulnerable lab — '
        . 'run it locally only.</span><span>PHP ' . e(PHP_VERSION) . ' · '

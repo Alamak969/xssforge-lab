@@ -5,7 +5,8 @@
 (function () {
   "use strict";
   var root = document.documentElement;
-  var api = (root && root.getAttribute("data-lab")) || "http://127.0.0.1:8000";
+  var api = (root && root.getAttribute("data-lab"))
+    || (location.protocol + "//" + location.hostname + ":8000");
   var ch = (root && root.getAttribute("data-challenge")) || "playground";
   var level = (root && root.getAttribute("data-level")) || "low";
   var stages = (root && root.getAttribute("data-stages")) === "1";

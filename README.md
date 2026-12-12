@@ -114,6 +114,13 @@ the other machine. To share only the PHP storefront, set
   Linux: `sudo ufw allow 8000/tcp`).
 - WSL2: `./start.sh --lan` inside WSL is reachable from Windows at
   `http://localhost:8000` with no extra setup.
+- **PHP challenges on `:8002` follow whatever host you opened**: the dashboard
+  links, the "← Lab" link and the execution beacon all point back at
+  `http://<same-host>:8000`, so alerts fired from the PHP storefront are still
+  recorded by the Flask lab when you browse from the other OS. Set
+  `XSSFORGE_FLASK_URL=http://192.168.1.20:8000` to pin it explicitly.
+  PHP challenge progress itself is per-browser `localStorage`, so each browser
+  (Windows Chrome, Linux Firefox) keeps its own green cards.
 - Progress lives in `xssforge-lab.db` **per running instance**. Share one
   server (one DB, one scoreboard) instead of running two copies side by side;
   `XSSFORGE_LAB_DB` can point at a shared path if you really need to.
