@@ -17,6 +17,12 @@ if __name__ == "__main__":
         help="suppress per-request access logs (errors still shown)",
     )
     parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="show every request even when the launcher starts quiet",
+    )
+    parser.add_argument(
         "--host",
         default=os.environ.get("XSSFORGE_LAB_HOST", "127.0.0.1"),
         help="bind address (default 127.0.0.1; use 0.0.0.0 to share with another OS)",
@@ -33,6 +39,6 @@ if __name__ == "__main__":
         help="same as --host 0.0.0.0: reachable from Windows and Linux on your network",
     )
     args = parser.parse_args()
-    main(quiet=args.quiet,
+    main(quiet=None if args.verbose else (True if args.quiet else None),
          host="0.0.0.0" if args.lan else args.host,
          port=args.port)

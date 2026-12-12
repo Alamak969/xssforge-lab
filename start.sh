@@ -68,4 +68,14 @@ else
   echo ">> skipping PHP storefront (php not found, or php-lab/ missing)"
 fi
 
+# Quiet by default (DVWA-style): no per-request log lines. --verbose shows them,
+# and --quiet keeps working explicitly.
+QUIET_FLAG=1
+for arg in "$@"; do
+  [ "$arg" = "--verbose" ] && QUIET_FLAG=0
+done
+if [ "$QUIET_FLAG" = 1 ]; then
+  export XSSFORGE_LAB_QUIET="${XSSFORGE_LAB_QUIET:-1}"
+fi
+
 exec .venv/bin/python run.py "$@"

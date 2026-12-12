@@ -74,12 +74,13 @@ def _local_ips() -> list[str]:
     return ips
 
 
-def main(quiet: bool = False, host: str | None = None,
+def main(quiet: bool | None = None, host: str | None = None,
          port: int | None = None) -> None:
     app = create_app()
     host = host if host is not None else os.environ.get("XSSFORGE_LAB_HOST", "127.0.0.1")
     port = port if port is not None else int(os.environ.get("XSSFORGE_LAB_PORT", "8000"))
-    quiet = quiet or os.environ.get("XSSFORGE_LAB_QUIET") in ("1", "true", "yes")
+    if quiet is None:
+        quiet = os.environ.get("XSSFORGE_LAB_QUIET") in ("1", "true", "yes")
     if quiet:
         # Silence per-request access logs; errors and warnings still show.
         logging.getLogger("werkzeug").setLevel(logging.ERROR)

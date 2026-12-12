@@ -63,8 +63,8 @@ profile, settings and more — across three difficulty stages.
 git clone https://github.com/Alamak969/xssforge-lab.git
 cd xssforge-lab
 ./setup.sh            # one time: creates .venv and installs requirements
-./start.sh            # Flask lab on http://127.0.0.1:8000
-./start.sh --quiet    # same, without the per-request access log noise
+./start.sh            # Flask lab on http://127.0.0.1:8000 (quiet by default)
+./start.sh --verbose  # show every request in the console again
 ```
 
 **Windows** — same lab, same WAF levels, no WSL or Docker needed:
@@ -73,7 +73,8 @@ cd xssforge-lab
 git clone https://github.com/Alamak969/xssforge-lab.git
 cd xssforge-lab
 setup.bat            :: one time: creates .venv and installs requirements
-start.bat            :: Flask lab on http://127.0.0.1:8000
+start.bat            :: Flask lab on http://127.0.0.1:8000 (quiet by default)
+start.bat --verbose  :: show every request in the console
 ```
 
 Requirements: Python 3.12+ from [python.org](https://www.python.org/downloads/)

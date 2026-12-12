@@ -21,6 +21,11 @@ if not defined XSSFORGE_PHP_HOST (
 )
 set "PY=.venv\Scripts\python.exe"
 
+rem Quiet by default (DVWA-style): no per-request log lines. --verbose shows them.
+set "VERBOSE=0"
+if not "%~1"=="" for %%A in (%*) do if /i "%%A"=="--verbose" set "VERBOSE=1"
+if "%VERBOSE%"=="0" if not defined XSSFORGE_LAB_QUIET set "XSSFORGE_LAB_QUIET=1"
+
 rem Always probe/open loopback: 0.0.0.0 is not a valid destination on Windows.
 %PY% -c "import urllib.request;d=urllib.request.urlopen('http://127.0.0.1:%XSSFORGE_LAB_PORT%/health',timeout=1).read().decode();raise SystemExit(0 if 'xssforge-lab' in d else 1)" >nul 2>nul
 if not errorlevel 1 goto :already
