@@ -17,7 +17,11 @@ import sqlite3
 import time
 from pathlib import Path
 
-DB_PATH = Path(os.environ.get("XSSFORGE_LAB_DB", "xssforge-lab.db"))
+# Anchor the default DB to the repo, not the current directory: the lab must
+# behave the same when started from start.bat (Windows), start.sh, or a short
+# cut with a different working directory.
+_ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = Path(os.environ.get("XSSFORGE_LAB_DB", str(_ROOT / "xssforge-lab.db")))
 _MAX_REQUESTS = int(os.environ.get("XSSFORGE_LAB_REQLOG", "200"))
 
 

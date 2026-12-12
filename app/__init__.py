@@ -36,6 +36,18 @@ def _port_in_use(host: str, port: int) -> bool:
         return False
 
 
+def _is_this_lab(host: str, port: int) -> bool:
+    """True when the process holding the port is this lab (same JSON marker)."""
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(
+                "http://%s:%d/health" % (host, port), timeout=1.0) as resp:
+            return "xssforge-lab" in resp.read().decode("utf-8", "replace")
+    except Exception:
+        return False
+
+
 def main(quiet: bool = False) -> None:
     app = create_app()
     host = os.environ.get("XSSFORGE_LAB_HOST", "127.0.0.1")
@@ -45,11 +57,17 @@ def main(quiet: bool = False) -> None:
         # Silence per-request access logs; errors and warnings still show.
         logging.getLogger("werkzeug").setLevel(logging.ERROR)
     if _port_in_use(host, port):
+        if _is_this_lab(host, port):
+            # Same behaviour on every OS: it is already up, just point at it.
+            print("XSSForge Lab is already running at http://%s:%d" % (host, port))
+            return
         print(
             "error: port %d is already in use (host %s).\n"
             "Stop the other program, restart via ./start.sh (it replaces a stale\n"
             "lab instance automatically), or run on another port:\n"
-            "  XSSFORGE_LAB_PORT=8001 .venv/bin/python run.py" % (port, host),
+            "  Linux/macOS: XSSFORGE_LAB_PORT=8001 .venv/bin/python run.py\n"
+            "  Windows:     set XSSFORGE_LAB_PORT=8001 && .venv\\Scripts\\python run.py"
+            % (port, host),
             file=sys.stderr,
         )
         raise SystemExit(1)

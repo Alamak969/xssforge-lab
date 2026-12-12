@@ -1,0 +1,4 @@
+# Keep Windows launchers CRLF so cmd.exe parses them; everything else LF.
+*.bat text eol=crlf
+*.sh  text eol=lf
+*.py  text eol=lf

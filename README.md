@@ -67,17 +67,38 @@ cd xssforge-lab
 ./start.sh --quiet    # same, without the per-request access log noise
 ```
 
-Manual / Windows:
+**Windows** — same lab, same WAF levels, no WSL or Docker needed:
+
+```bat
+git clone https://github.com/Alamak969/xssforge-lab.git
+cd xssforge-lab
+setup.bat            :: one time: creates .venv and installs requirements
+start.bat            :: Flask lab on http://127.0.0.1:8000
+```
+
+Requirements: Python 3.12+ from [python.org](https://www.python.org/downloads/)
+(tick *Add python.exe to PATH*). `php` is optional — if `php.exe` is on `PATH`
+(e.g. XAMPP/Laragon), `setup.bat`/`start.bat` also bring up the real PHP
+storefront on `http://127.0.0.1:8002`.
+
+`start.bat` is double-click friendly: if the lab is already running it just
+opens the browser, and if another program owns port 8000 it prints a clear
+message instead of a Python stack trace. Use `XSSFORGE_LAB_PORT=8001` (or
+`set XSSFORGE_LAB_PORT=8001`) to move it.
+
+Manual (any OS):
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python run.py        # http://127.0.0.1:8000
+.venv/bin/pip install -r requirements.txt     # Windows: .venv\Scripts\pip
+.venv/bin/python run.py                       # Windows: .venv\Scripts\python
 ```
 
 `./start.sh` also starts the real PHP storefront on `http://127.0.0.1:8002`
 when `php` is installed, and restarts a stale instance of this checkout if port
-8000 is already held by it.
+8000 is already held by it. The Windows launcher skips the stale-instance kill
+(port ownership is not inspectable the same way) and opens the running lab
+instead.
 
 ## Docker
 
