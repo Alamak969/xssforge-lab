@@ -9,6 +9,7 @@ own / are authorized to test.
 """
 from __future__ import annotations
 
+import os
 import re
 import inspect
 from urllib.parse import quote, unquote, urlsplit
@@ -353,6 +354,23 @@ def _flag(cid: str) -> str:
     return "FLAG{xss_%s_%s}" % (cid.replace("-", "_"), digest)
 
 
+def _php_lab_url() -> str:
+    """URL of the PHP storefront as seen by this browser (LAN/host aware).
+
+    The Flask lab is :8000 and the PHP storefront :8002 on the same host, so
+    derive the host from the request instead of hard-coding 127.0.0.1 — that
+    kept breaking when the lab was opened from the other OS.
+    """
+    env = os.environ.get("XSSFORGE_PHP_URL")
+    if env:
+        return env.rstrip("/")
+    host = urlsplit("//" + request.host).hostname or "127.0.0.1"
+    if ":" in host:
+        host = "[%s]" % host
+    port = os.environ.get("XSSFORGE_PHP_LAB_PORT", "8002")
+    return "%s://%s:%s" % (request.scheme, host, port)
+
+
 @app.context_processor
 def _inject_globals():
     cur_cid = _challenge_from_path(request.path)
@@ -375,6 +393,7 @@ def _inject_globals():
         "t": lambda k: i18n.translate(_lang(), k),
         "active_filter": _active_filter, "filter_source": _filter_source,
         "lang": _lang(), "langs": i18n.LANGS,
+        "php_lab_url": _php_lab_url(),
     }
 
 
