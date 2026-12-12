@@ -117,5 +117,9 @@ function page_bottom(string $source_file, string $extra = ""): void {
        . '<a href="answers.php">every page has a known flaw</a></span></div></div></footer>';
 
     echo '<script src="assets/site.js"></script>';
+    if (basename($source_file) !== "chat.php") {
+        echo '<a class="nova-fab" href="chat.php" title="Chat with Nova Assistant" aria-label="Chat with Nova Assistant">'
+           . '<span class="nova-fab-dot"></span>💬<span class="nova-fab-label">Nova</span></a>';
+    }
     echo '</body></html>';
 }

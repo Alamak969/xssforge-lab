@@ -227,3 +227,11 @@ html.dark .tag.blind{color:#c297ff}
 .tag.click{background:rgba(180,83,9,.14);color:var(--warn)}
 .tag.header{background:rgba(122,43,214,.14);color:#7a2bd6}
 html.dark .tag.header{color:#c297ff}
+
+/* ---- floating Nova Assistant chat button -------------------------------- */
+.nova-fab{position:fixed;right:22px;bottom:22px;z-index:80;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;text-decoration:none;border-radius:999px;padding:12px 17px;font-weight:700;font-size:14px;box-shadow:0 12px 30px rgba(215,50,17,.35);transition:transform .12s ease,box-shadow .12s ease}
+.nova-fab:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 16px 36px rgba(215,50,17,.45)}
+.nova-fab-label{font-size:13px}
+.nova-fab-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+html.dark .nova-fab{box-shadow:0 12px 30px rgba(0,0,0,.45)}
+@media(max-width:700px){.nova-fab-label{display:none}.nova-fab{padding:13px 15px;font-size:17px}}
