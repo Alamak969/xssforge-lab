@@ -104,14 +104,20 @@ interfaces instead of loopback:
 start.bat --lan                       # Windows: 0.0.0.0:8000 + :8002
 ```
 
+`--lan` shares **both** servers: Flask on `:8000` and the PHP storefront on
+`:8002` (a stale loopback-only `php -S` from an earlier start is replaced).
 The banner then prints every address the other OS can use, e.g.
 `reachable from Windows/Linux: http://192.168.1.20:8000` — open that URL from
-the other machine. To share only the PHP storefront, set
-`XSSFORGE_PHP_HOST=0.0.0.0` (shell) / `set XSSFORGE_PHP_HOST=0.0.0.0` (cmd).
+the other machine, and the PHP storefront at `http://192.168.1.20:8002`.
 
-- Firewall: allow TCP 8000/8002 once (Windows Defender prompt, or
-  `netsh advfirewall firewall add rule name="XSSForgeLab" dir=in action=allow protocol=TCP localport=8000,8002`;
-  Linux: `sudo ufw allow 8000/tcp`).
+- Firewall: allow TCP 8000/8002 once. On Linux:
+  `sudo ufw allow 8000/tcp && sudo ufw allow 8002/tcp`
+  (`sudo firewall-cmd --add-port=8000/tcp --add-port=8002/tcp --permanent` on
+  Fedora/RHEL). On Windows accept the Defender prompt, or run
+  `netsh advfirewall firewall add rule name="XSSForgeLab" dir=in action=allow protocol=TCP localport=8000,8002`.
+- Overrides if you do not want the pair shared: `XSSFORGE_LAB_HOST` (Flask) and
+  `XSSFORGE_PHP_HOST` (PHP) take any bind address, e.g.
+  `XSSFORGE_PHP_HOST=127.0.0.1 ./start.sh --lan` keeps PHP local.
 - WSL2: `./start.sh --lan` inside WSL is reachable from Windows at
   `http://localhost:8000` with no extra setup.
 - **PHP challenges on `:8002` follow whatever host you opened**: the dashboard

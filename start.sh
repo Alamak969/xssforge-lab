@@ -35,11 +35,34 @@ fi
 # and php-lab/ is present.
 if command -v php >/dev/null 2>&1 && [ -d php-lab ]; then
   PHP_PORT="${XSSFORGE_PHP_LAB_PORT:-8002}"
-  # Bind loopback by default; XSSFORGE_PHP_HOST=0.0.0.0 shares it with another OS.
-  PHP_HOST="${XSSFORGE_PHP_HOST:-127.0.0.1}"
+  # --lan (or a wildcard XSSFORGE_LAB_HOST) shares both servers, not just Flask.
+  LAN=0
+  for arg in "$@"; do
+    [ "$arg" = "--lan" ] && LAN=1
+  done
+  case "${XSSFORGE_LAB_HOST:-}" in
+    0.0.0.0|::) LAN=1 ;;
+  esac
+  DEFAULT_PHP_HOST=127.0.0.1
+  [ "$LAN" = 1 ] && DEFAULT_PHP_HOST=0.0.0.0
+  PHP_HOST="${XSSFORGE_PHP_HOST:-$DEFAULT_PHP_HOST}"
+
+  # Replace a stale PHP sub-lab from *this* checkout (e.g. one previously
+  # started loopback-only) so --lan really binds all interfaces.
+  for pid in $(pgrep -f "php -S .*:$PHP_PORT" 2>/dev/null || true); do
+    if [ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" = "$PWD/php-lab" ]; then
+      kill "$pid" 2>/dev/null || true
+      sleep 0.3
+    fi
+  done
+
   if ! { command -v ss >/dev/null 2>&1 && ss -tln 2>/dev/null | grep -q ":$PHP_PORT "; }; then
     (cd php-lab && nohup php -S "$PHP_HOST:$PHP_PORT" >/dev/null 2>&1 &)
-    echo ">> PHP storefront on http://$PHP_HOST:$PHP_PORT (real .php sinks + WAF levels 1-3)"
+    if [ "$PHP_HOST" = "0.0.0.0" ]; then
+      echo ">> PHP storefront on port $PHP_PORT (all interfaces — open http://<this-host>:$PHP_PORT)"
+    else
+      echo ">> PHP storefront on http://$PHP_HOST:$PHP_PORT (real .php sinks + WAF levels 1-3)"
+    fi
   fi
 else
   echo ">> skipping PHP storefront (php not found, or php-lab/ missing)"
