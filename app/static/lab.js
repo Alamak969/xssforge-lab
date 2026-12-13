@@ -68,4 +68,12 @@
     beacon(String(msg || ""), String(msg || ""));
     return origConfirm.apply(window, arguments);
   };
+
+  var origPrompt = window.prompt;
+  window.prompt = function (msg, def) {
+    window.__lab_fired = true;
+    toast(String(msg || ""));
+    beacon(String(msg || ""), String(msg || ""));
+    return origPrompt.apply(window, arguments);
+  };
 })();

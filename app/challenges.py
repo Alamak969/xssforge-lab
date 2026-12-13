@@ -38,10 +38,13 @@ FEATURES = [
     dict(id="cart", category="reflected", level="easy", order_no=3,
          path="/cart", param="item", feature="Cart", context="script_string",
          title="Cart add line", recommended="medium",
-         description='The cart builds JavaScript: var item="...".',
-         goal="Break the JS string and execute alert(1).",
-         filters={"easy": "waf_low", "medium": "waf_basic", "hard": "waf_strict"},
-         fix="Never interpolate user data into JavaScript; JSON-encode it."),
+         description='The cart builds JavaScript: var item="...". Its filter is '
+                     "parser-aware: it tries to stop the script element from ending.",
+         goal="End the script element, then inject markup; each level closes one "
+              "parser gap (plain close, whitespace, attribute).",
+         filters={"easy": "cart_low", "medium": "cart_med", "hard": "cart_high"},
+         fix="Never interpolate user data into JavaScript; JSON-encode it, or put "
+             "the value in a data attribute and read it as text."),
     dict(id="news", category="reflected", level="medium", order_no=4,
          path="/news", param="q", feature="News search", context="html",
          title="News search", recommended="medium",
@@ -52,10 +55,12 @@ FEATURES = [
     dict(id="checkout", category="reflected", level="medium", order_no=5,
          path="/checkout", param="gift", feature="Checkout", context="script_string",
          title="Checkout gift note", recommended="hard",
-         description="The checkout builds a JS string for the gift note.",
-         goal="Execute alert(1) even with quotes escaped.",
-         filters={"easy": "waf_low", "medium": "waf_basic", "hard": "waf_strict"},
-         fix="Escaping only quotes does not stop a </script> breakout."),
+         description="The checkout builds a JS string and filters dialog call words, "
+                     "not quotes.",
+         goal="Break the string and reach a call the keyword list does not name.",
+         filters={"easy": "checkout_low", "medium": "checkout_med", "hard": "checkout_high"},
+         fix="Never interpolate user data into JavaScript; a word blacklist is not an "
+             "encoder — JSON-encode the value or render it as text."),
     dict(id="about", category="reflected", level="hard", order_no=6,
          path="/about", param="ref", feature="About", context="attr_unquoted",
          title="Referral code", recommended="hard",

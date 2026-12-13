@@ -380,6 +380,79 @@ def test_header_level_selector_applies_everywhere(client):
     assert 'data-level="hard"' in body
 
 
+def test_cart_and_checkout_use_different_ladders_and_payloads():
+    from app.solutions import payload_for as pf
+
+    cart = BY_ID["cart"]["filters"]
+    checkout = BY_ID["checkout"]["filters"]
+    assert cart["easy"] != checkout["easy"]
+    assert cart["hard"] != checkout["hard"]
+    # A weaker payload dies at every stronger rung.
+    for cid, filters in (("cart", cart), ("checkout", checkout)):
+        for weaker, stronger in (("easy", "medium"), ("medium", "hard"),
+                                 ("easy", "hard")):
+            payload = pf(cid, weaker)
+            assert F.apply(filters[stronger], payload) != payload, (cid, weaker, stronger)
+        for lvl in ("easy", "medium", "hard"):
+            assert F.apply(filters[lvl], pf(cid, lvl)) == pf(cid, lvl), (cid, lvl)
+
+
+def test_settings_and_noalert_reject_the_weaker_payload():
+    from app import views
+    from app.solutions import payload_for as pf
+
+    easy, medium, hard = (pf("settings", x) for x in ("easy", "medium", "hard"))
+    assert views._apply_dom("dom_handler", easy) != easy
+    assert views._apply_dom("dom_handler", medium) == medium
+    assert views._apply_dom("dom_settings_hard", medium) != medium
+    assert views._apply_dom("dom_settings_hard", hard) == hard
+
+    assert F.apply("waf_noalert2", pf("noalert", "easy")) != pf("noalert", "easy")
+    assert F.apply("waf_noalert2", pf("noalert", "medium")) == pf("noalert", "medium")
+    assert F.apply("waf_noalert3", pf("noalert", "medium")) != pf("noalert", "medium")
+
+
+def test_blind_filters_before_storage_but_console_is_raw(client):
+    payload = "<img src=x onerror=alert(1)>"
+    client.post("/level", data={"level": "hard"})
+    with client.session_transaction() as s:
+        s.pop("stage", None)
+    client.post("/reports", data={"text": payload})
+    admin = client.get("/admin/reports").get_data(as_text=True)
+    # Stored content survives the hard filter (alert word replaced) and is then
+    # rendered raw by the moderator console: blind, but not unfiltered.
+    assert payload not in admin
+    assert "dialog(1)" in admin
+
+
+def test_challenge_page_shows_all_three_waf_sources(client):
+    body = client.get("/search?q=hi").get_data(as_text=True)
+    assert "WAF source — how Low / Medium / High" in body
+    for name in ("waf_low", "waf_basic", "waf_strict"):
+        assert name in body
+    # rule table, not just the function bodies
+    assert "javascript" in body and "on\\w+" in body
+
+
+def test_waf_page_lists_every_feature_three_levels(client):
+    body = client.get("/waf").get_data(as_text=True)
+    for cid, ch in BY_ID.items():
+        for lvl in ("easy", "medium", "hard"):
+            name = applied_filter(ch, lvl)
+            if name and name != "raw":
+                assert name in body, (cid, lvl, name)
+
+
+def test_waf_txt_renders_every_ladder(client):
+    r = client.get("/waf.txt")
+    assert r.status_code == 200
+    body = r.get_data(as_text=True)
+    assert "Per challenge x level" in body
+    for name in ("cart_low", "cart_high", "checkout_low", "checkout_high",
+                 "waf_strict", "dom_strict"):
+        assert name in body
+
+
 def test_chatbot_indirect_injection_emits_level_payload(client):
     from app.views import _bot_reply
 

@@ -42,6 +42,13 @@ def _apply_regex(value: str, pattern: str, flags: int = re.I) -> str:
     return _sub_stable(value, pattern, "", flags)
 
 
+def _sub_stable_any(value: str, rules: list[tuple[str, str]]) -> str:
+    """Apply every (pattern, replacement) rule to a fixed point."""
+    for pattern, repl in rules:
+        value = _sub_stable(value, pattern, repl)
+    return value
+
+
 def _waf_normalize(value: str, deep: bool = False) -> str:
     """Pre-match normalisation, the way a real reverse-proxy WAF works.
 
@@ -234,6 +241,88 @@ def fn_high(value: str) -> str:
     return _apply_regex(fn_med(value), r"(?:prompt\s*\(|self\s*\[)")
 
 
+# --- JS-string sinks: two different defences, not one shared ladder ---------
+#
+# Both cart and checkout interpolate the value into `<script>var item="..."`.
+# The shared server WAF looks at payload bytes and cannot tell that the
+# surrounding context is JavaScript, so each page gets a parser-aware ladder
+# instead of reusing waf_low/basic/strict.
+
+_CART_LOW = [
+    # Opening tag only: a closing </script> still ends the element.
+    (r"<script\b[^>]*>", ""),
+    (r"alert\s*\(", ""),
+]
+_CART_MED = _CART_LOW + [
+    # Literal close only. The parser also accepts whitespace: </script >.
+    (r"</script>", ""),
+    (r"confirm\s*\(", ""),
+]
+_CART_HIGH = [
+    (r"<script\b[^>]*>", ""),
+    # Whitespace-tolerant close. The parser also accepts attributes:
+    # </script x> still ends the script element.
+    (r"</script\s*>", ""),
+    (r"\b(?:alert|confirm|prompt)\s*\(", ""),
+]
+
+
+def cart_low(value: str) -> str:
+    """Cart Low — strips opening <script> and alert(.
+
+    The closing tag is untouched, so the documented escape is
+    ``</script><img src=x onerror=confirm(1)>`` (confirm is not filtered).
+    """
+    return _sub_stable_any(value, _CART_LOW)
+
+
+def cart_med(value: str) -> str:
+    """Cart Medium — also removes the literal ``</script>`` and confirm(.
+
+    The HTML parser accepts whitespace inside an end tag, so the bypass is
+    ``</script ><img src=x onerror=prompt(1)>``.
+    """
+    return _sub_stable_any(value, _CART_MED)
+
+
+def cart_high(value: str) -> str:
+    """Cart High — remove whitespace-tolerant closes and all dialog calls.
+
+    The parser also accepts attributes on an end tag, so
+    ``</script x><img src=x onerror=eval(atob('...'))>`` still ends the
+    script element and eval/atob are not on the word list.
+    """
+    return _sub_stable_any(value, _CART_HIGH)
+
+
+_CHECKOUT_LOW = [(r"alert\s*\(", "")]
+_CHECKOUT_MED = [(r"alert\s*\(", ""), (r"confirm\s*\(", "")]
+_CHECKOUT_HIGH = [(r"\b(?:alert|confirm|prompt)\s*\(", "")]
+
+
+def checkout_low(value: str) -> str:
+    """Checkout Low — keyword filter: removes only ``alert(``.
+
+    Quotes are untouched, so ``';confirm(1);//`` breaks out and calls a word
+    the list does not name.
+    """
+    return _sub_stable_any(value, _CHECKOUT_LOW)
+
+
+def checkout_med(value: str) -> str:
+    """Checkout Medium — also removes ``confirm(``; use ``prompt(1)``."""
+    return _sub_stable_any(value, _CHECKOUT_MED)
+
+
+def checkout_high(value: str) -> str:
+    """Checkout High — removes all three dialog calls.
+
+    The list matches the call syntax only, so a built-up reference works:
+    ``';window["ale"+"rt"](1)//``.
+    """
+    return _sub_stable_any(value, _CHECKOUT_HIGH)
+
+
 def escape_html(value: str) -> str:
     """Full entity escaping. Only reachable where the sink re-decodes."""
     return html.escape(value, quote=True)
@@ -281,6 +370,12 @@ FILTERS = {
     "fn_low": fn_low,
     "fn_med": fn_med,
     "fn_high": fn_high,
+    "cart_low": cart_low,
+    "cart_med": cart_med,
+    "cart_high": cart_high,
+    "checkout_low": checkout_low,
+    "checkout_med": checkout_med,
+    "checkout_high": checkout_high,
     "escape_html": escape_html,
 }
 

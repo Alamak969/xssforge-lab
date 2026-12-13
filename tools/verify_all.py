@@ -105,6 +105,26 @@ def dismiss(d):
         pass
 
 
+def _cookie_header(driver):
+    """The lab session cookie, even when the driver is on about:blank.
+
+    get_cookies() is origin-scoped, so it returns nothing after the harness
+    navigates away. CDP exposes the whole profile instead; without this the
+    urllib POST uses a fresh session (default level) while the browser is on
+    the level under test.
+    """
+    cookies = []
+    try:
+        cookies = driver.execute_cdp_cmd("Network.getAllCookies", {}).get("cookies", [])
+    except Exception:
+        try:
+            cookies = driver.get_cookies()
+        except Exception:
+            cookies = []
+    jar = "; ".join("%s=%s" % (c["name"], c["value"]) for c in cookies)
+    return {"Cookie": jar} if jar else {}
+
+
 def deliver(driver, lab, kind, path, payload, extra):
     """Send one payload to one feature (a single verification attempt)."""
     if kind in ("get", "path", "click"):
@@ -118,7 +138,7 @@ def deliver(driver, lab, kind, path, payload, extra):
         field, render = extra
         urllib.request.urlopen(urllib.request.Request(
             lab + path, data=urllib.parse.urlencode({field: payload}).encode(),
-            method="POST"), timeout=5)
+            method="POST", headers=_cookie_header(driver)), timeout=5)
         time.sleep(0.3)
         driver.get(lab + render)
     elif kind == "header":
@@ -126,7 +146,7 @@ def deliver(driver, lab, kind, path, payload, extra):
         _field, render = extra
         urllib.request.urlopen(urllib.request.Request(
             lab + path, data=b"", method="POST",
-            headers={"User-Agent": payload}), timeout=5)
+            headers=dict({"User-Agent": payload}, **_cookie_header(driver))), timeout=5)
         time.sleep(0.3)
         driver.get(lab + render)
     elif kind == "pageform":
@@ -140,8 +160,9 @@ def deliver(driver, lab, kind, path, payload, extra):
                 "filename=\"a.svg\"\r\nContent-Type: image/svg+xml\r\n\r\n%s\r\n--%s--\r\n"
                 % (b, payload, b)).encode()
         urllib.request.urlopen(urllib.request.Request(
-            lab + path, data=body, method="POST", headers={
-                "Content-Type": "multipart/form-data; boundary=" + b}), timeout=5)
+            lab + path, data=body, method="POST",
+            headers=dict({"Content-Type": "multipart/form-data; boundary=" + b},
+                         **_cookie_header(driver))), timeout=5)
         time.sleep(0.3)
         driver.get(lab + "/avatar")
     elif kind == "widget":
@@ -194,7 +215,7 @@ def main():
     driver.set_page_load_timeout(20)
     try:
         driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
-            "source": "window.alert=function(){};window.confirm=function(){return true};"})
+            "source": "window.alert=function(){};window.confirm=function(){return true};window.prompt=function(){return ''};"})
     except Exception:
         pass
 

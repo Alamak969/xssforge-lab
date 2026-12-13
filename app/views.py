@@ -135,8 +135,9 @@ _DOM_FILTERS = {
     "dom_basic": [r"<\/?script[^>]*>", r"javascript\s*:", r"alert\s*\("],
     "dom_strict": [r"<\/?script[^>]*>", r"javascript\s*:", r"alert\s*\(",
                    r"confirm\s*\(", r"prompt\s*\("],
-    "dom_handler": [r"<\/script>", r"\son\w+\s*="],
-    "dom_settings_hard": [r"<\/script>", r"\son\w+\s*=", r"alert\s*\("],
+    "dom_handler": [r"<\/script>", r"\son\w+\s*=", r"alert\s*\("],
+    "dom_settings_hard": [r"<\/script>", r"\son\w+\s*=", r"alert\s*\(",
+                          r"confirm\s*\("],
 }
 
 
@@ -186,6 +187,13 @@ _FILTER_FAMILIES = [
      "attribute → handler + function with double URL-decode. Maps to OWASP "
      "CRS 941110/941170 (Low), 941120/941160/941390 (Medium), 941100/941130/"
      "941210/941320 (High)."),
+    ("String-context ladders", "cart_* (tag parser) vs checkout_* (call words)",
+     ["cart_low", "cart_med", "cart_high",
+      "checkout_low", "checkout_med", "checkout_high"],
+     "Cart and checkout both put the value inside a <script> string, so they do "
+     "not share the generic ladder. Cart watches the end tag (plain close, then "
+     "whitespace-tolerant, then attributes); checkout removes dialog call words "
+     "and leaves quotes alone. Different defences, different bypasses."),
     ("No-alert family", "waf_noalert → waf_noalert2 → waf_noalert3",
      ["waf_noalert", "waf_noalert2", "waf_noalert3"],
      "Bans the dialog words one by one and deletes every closing tag, so the "
@@ -222,6 +230,12 @@ def _filter_rules(name: str) -> list[dict]:
         "waf_low": [("signature", p, r) for p, r in filters._WAF_SIGNATURES],
         "waf_basic": [("signature + keyword", p, r) for p, r in filters._WAF_BASIC],
         "waf_strict": [("strict", p, r) for p, r in filters._WAF_STRICT],
+        "cart_low": [("parser: opening tag", p, r) for p, r in filters._CART_LOW],
+        "cart_med": [("parser: close tag", p, r) for p, r in filters._CART_MED],
+        "cart_high": [("parser: close + calls", p, r) for p, r in filters._CART_HIGH],
+        "checkout_low": [("call word", p, r) for p, r in filters._CHECKOUT_LOW],
+        "checkout_med": [("call word", p, r) for p, r in filters._CHECKOUT_MED],
+        "checkout_high": [("call word", p, r) for p, r in filters._CHECKOUT_HIGH],
     }
     if name in tables:
         return [{"group": g, "pattern": p, "replace": r}
@@ -963,6 +977,10 @@ def reports():
     if request.method == "POST":
         text = (request.form.get("text") or "").strip()
         if text:
+            # The public form applies the current level's WAF before storing.
+            # The moderator console then renders the stored result raw, which
+            # is what makes this a blind sink rather than an unfiltered one.
+            text = filters.apply(_filt(ch), text)
             with db.connect() as conn:
                 conn.execute("INSERT INTO stored_messages(challenge_id,message) VALUES(?,?)",
                              ("blind", text))
@@ -1253,7 +1271,8 @@ def waf_source_text():
                                        row["ch"]["title"]))
         for l in row["levels"]:
             out.append("  %-6s %-18s" % (l["level"], l["filter"]))
-            for line in (l["source"] or "(no server-side filter)").splitlines():
+            src = (l["entry"] or {}).get("source") or "(no server-side filter)"
+            for line in src.splitlines():
                 out.append("      " + line)
         out.append("")
     out += ["", "=" * 72, "## PHP NovaWAF source", ""]

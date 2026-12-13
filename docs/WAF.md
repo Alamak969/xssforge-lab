@@ -1,8 +1,8 @@
 # The WAF ladder
 
-Every scenario has three distinct, non-raw filters (Easy / Medium / Hard), so
-the same feature needs a different payload per level. Three families cover the
-whole lab.
+Every scenario has three distinct, non-raw filters (Easy / Medium / High), so
+the same feature needs a different payload per level. Several families cover
+the whole lab; cart and checkout deliberately do **not** share one.
 
 ## Server-side WAF (`waf_low` → `waf_basic` → `waf_strict`)
 
@@ -31,6 +31,20 @@ Implementation rules:
   unless a rule actually fires, so `50%25 off` stays `50%25 off`;
 - HTML entities are deliberately **not** decoded by the WAF; the browser decodes
   them later. That is the documented L3 differential.
+
+## String-context ladders (`cart_*` and `checkout_*`)
+
+Cart and checkout both interpolate the value into `<script>var item="…"`, but
+they are not the same challenge:
+
+- `cart_low → cart_med → cart_high` watches the **end tag**: a plain
+  `</script>`, then whitespace (`</script >`), then any close the parser accepts
+  (`</script x>`); call words are also removed per rung. The bypass is always a
+  parser gap, never a quote trick.
+- `checkout_low → checkout_med → checkout_high` leaves quotes alone and removes
+  dialog **call words** (`alert(`, then `confirm(`, then `prompt(`). The bypass
+  breaks the string and builds the call dynamically:
+  `';window["ale"+"rt"](1)//`.
 
 ## Client-side sinks (`dom_low` → `dom_basic` → `dom_strict`)
 
@@ -89,9 +103,21 @@ bypass still survives its own filter. `--php` also checks the four PHP ladders
 `--live` replays the probes over HTTP so a filter that is defined but never
 wired into a sink fails the audit.
 
-PHP `Low` on the legacy pages (`echo.php`, `sanitize.php`, …) is the page's
-original bug, not a WAF rung — that is the "no defence" baseline. The real
-three-level WAF is `protected.php` / `chat.php`, covered by the NovaWAF section.
+For the stronger claim — *the payload for Easy must not fire at Medium or High* —
+run the browser matrix:
+
+```bash
+python tools/verify_level_matrix.py                       # all 33 features
+python tools/verify_level_matrix.py --only cart,checkout   # one family
+```
+
+It resets `/api/solutions` before every delivery, sends that level's payload and
+expects a dialog, then sends every weaker level's payload at the stronger level
+and expects none. 183 checks, 0 failures on the shipped lab.
+
+PHP `Low` is a real signature pass on every page (`script`/`js_uri`/`alert(`),
+not a raw mode. `protected.php` and `chat.php` use the full 19/23/26-rule
+NovaWAF engine, covered by the NovaWAF section.
 
 ### Rule IDs you can compare with your own WAF
 
