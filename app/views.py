@@ -16,7 +16,8 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 from flask import (
-    Flask, abort, g, redirect, render_template, request, session, url_for,
+    Flask, Response, abort, g, redirect, render_template, request, session,
+    url_for,
 )
 from markupsafe import Markup
 
@@ -1213,6 +1214,40 @@ def waf_reference():
     return render_template("waf.html", families=_filter_catalog(),
                            ladders=_challenge_ladders(), levels=LEVELS,
                            php_sources=_php_sources())
+
+
+@app.route("/waf.txt")
+def waf_source_text():
+    """Plain-text dump of every filter/PHP source.
+
+    Browser View Source shows HTML-escaped markup inside `<details>`; this is
+    the same content with no markup at all, so `curl`, `Ctrl+F` and copy/paste
+    see the exact code (nothing collapsed or hidden).
+    """
+    out = ["XSSForge Lab — WAF source, all levels", "=" * 72, ""]
+    for fam in _filter_catalog():
+        out += ["## %s — %s" % (fam["title"], fam["sub"]), fam["blurb"], ""]
+        for f in fam["filters"]:
+            out.append("### %s" % f["name"])
+            for r in f["rules"]:
+                out.append("  [%s] %s  ->  %s" % (r["group"], r["pattern"],
+                                                  r["replace"] or "(deleted)"))
+            out += [f["source"], ""]
+            for h in f["helpers"]:
+                out += ["--- helper %s ---" % h["name"], h["source"], ""]
+    out += ["", "=" * 72, "## Per challenge x level", ""]
+    for row in _challenge_ladders():
+        out.append("%-16s %-24s %s" % (row["ch"]["id"], row["ch"]["path"],
+                                       row["ch"]["title"]))
+        for l in row["levels"]:
+            out.append("  %-6s %-18s" % (l["level"], l["filter"]))
+            for line in (l["source"] or "(no server-side filter)").splitlines():
+                out.append("      " + line)
+        out.append("")
+    out += ["", "=" * 72, "## PHP NovaWAF source", ""]
+    for f in _php_sources():
+        out += ["### php-lab/%s" % f["name"], f["source"], ""]
+    return Response("\n".join(out), mimetype="text/plain")
 
 
 @app.route("/cheatsheet")
