@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import re
 import inspect
+from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 from flask import (
@@ -174,6 +175,115 @@ def _filter_source(name: str) -> str:
         return inspect.getsource(fn).rstrip()
     except Exception:
         return ""
+
+
+# Filter families shown on /waf. Each tuple: title, blurb, filter names.
+_FILTER_FAMILIES = [
+    ("Server-side WAF ladder", "waf_low → waf_basic → waf_strict",
+     ["waf_low", "waf_basic", "waf_strict"],
+     "A normalising reverse-proxy WAF: signature blacklist → keyword + "
+     "attribute → handler + function with double URL-decode. Maps to OWASP "
+     "CRS 941110/941170 (Low), 941120/941160/941390 (Medium), 941100/941130/"
+     "941210/941320 (High)."),
+    ("No-alert family", "waf_noalert → waf_noalert2 → waf_noalert3",
+     ["waf_noalert", "waf_noalert2", "waf_noalert3"],
+     "Bans the dialog words one by one and deletes every closing tag, so the "
+     "payload has to reach a sink without alert/confirm/prompt and without "
+     "closing markup."),
+    ("Function-block family (CSP)", "fn_low → fn_med → fn_high",
+     ["fn_low", "fn_med", "fn_high"],
+     "Used where the obstacle is a CSP rather than tag blocking: the call "
+     "syntax is removed, so the bypass builds the call dynamically."),
+    ("Browser-side DOM filters", "checked in the page, not on the server",
+     ["dom_low", "dom_basic", "dom_strict", "dom_handler", "dom_settings_hard"],
+     "The fragment is decoded in the browser and passed through a regex ladder "
+     "before innerHTML/document.write. The attacker controls the filter code, "
+     "but it behaves like the server WAF for the same levels."),
+    ("Legacy helpers", "builders, not full ladders",
+     ["quotes", "strip_script", "strip_basic", "escape_attr", "block_common",
+      "escape_html"],
+     "Older per-page filters kept for single-technique scenarios (PHP-parity "
+     "pages, uploads, JSON contexts). They show what a partial fix looks like."),
+]
+
+# Shared machinery the WAF ladder leans on; shown with the family so the rules
+# are not presented without the normalisation that makes them work.
+_FILTER_HELPERS = {
+    "waf_low": ["_waf_normalize", "_waf_run"],
+    "waf_basic": ["_waf_normalize", "_waf_run"],
+    "waf_strict": ["_waf_normalize", "_waf_run"],
+}
+
+
+def _filter_rules(name: str) -> list[dict]:
+    """The rule table behind a filter, when it is data-driven."""
+    tables = {
+        "waf_low": [("signature", p, r) for p, r in filters._WAF_SIGNATURES],
+        "waf_basic": [("signature + keyword", p, r) for p, r in filters._WAF_BASIC],
+        "waf_strict": [("strict", p, r) for p, r in filters._WAF_STRICT],
+    }
+    if name in tables:
+        return [{"group": g, "pattern": p, "replace": r}
+                for g, p, r in tables[name]]
+    if name in _DOM_FILTERS:
+        return [{"group": "browser regex", "pattern": p, "replace": ""}
+                for p in _DOM_FILTERS[name]]
+    return []
+
+
+def _php_sources() -> list[dict]:
+    """The PHP WAF files, read from disk so the page cannot drift from the code."""
+    root = Path(__file__).resolve().parent.parent / "php-lab"
+    out = []
+    for name in ("waf.php", "guard.php"):
+        try:
+            out.append({"name": name, "source": (root / name).read_text()})
+        except OSError:
+            out.append({"name": name, "source": ""})
+    return out
+
+
+def _filter_catalog() -> list[dict]:
+    out = []
+    for title, sub, names, blurb in _FILTER_FAMILIES:
+        entries = []
+        for name in names:
+            helpers = []
+            for hname in _FILTER_HELPERS.get(name, []):
+                fn = getattr(filters, hname, None)
+                if fn is not None:
+                    helpers.append({"name": hname,
+                                    "source": inspect.getsource(fn).rstrip()})
+            entries.append({
+                "name": name,
+                "source": _filter_source(name),
+                "rules": _filter_rules(name),
+                "helpers": helpers,
+            })
+        out.append({"title": title, "sub": sub, "blurb": blurb,
+                    "filters": entries})
+    return out
+
+
+def _challenge_ladders() -> list[dict]:
+    """Every scenario with the filter name + source at each of the three levels."""
+    rows = []
+    for ch in BY_ID.values():
+        spec = ch.get("filters") or {}
+        if not spec:
+            continue
+        levels = []
+        for lvl in LEVELS:
+            fname = spec.get(lvl)
+            levels.append({
+                "level": lvl,
+                "filter": fname,
+                "source": _filter_source(fname) if fname else "",
+            })
+        rows.append({"ch": ch, "levels": levels,
+                     "distinct": len({x["filter"] for x in levels}) > 1})
+    rows.sort(key=lambda r: (r["ch"]["category"], r["ch"]["title"].lower()))
+    return rows
 
 
 def _stageable(cid: str) -> bool:
@@ -1091,6 +1201,18 @@ def urls():
         })
     return render_template("urls.html", rows=rows, flask_port=flask_port,
                            php_port=php_port, current=fmt(current))
+
+
+@app.route("/waf")
+def waf_reference():
+    """Read the source of every filter, per family and per challenge level.
+
+    Hints deliberately never contain the payload; this page is the opposite:
+    it shows the *defence*, so you can reason about the bypass yourself.
+    """
+    return render_template("waf.html", families=_filter_catalog(),
+                           ladders=_challenge_ladders(), levels=LEVELS,
+                           php_sources=_php_sources())
 
 
 @app.route("/cheatsheet")

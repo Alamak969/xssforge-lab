@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}WAF source — each level — XSSForge Lab{% endblock %}
+{% block content %}
+<section class="hero lab-hero">
+  <div>
+    <h1>WAF source — how each level filters</h1>
+    <p>Hints never hand you the payload; this page hands you the <b>defence</b>.
+      Read the exact code that runs at Low / Medium / High, find the blind spot,
+      then craft the bypass. Nothing here is hidden or a mock: it is the same
+      Python the lab executes, plus the browser-side regex ladder.</p>
+    <p class="muted">Families first, then every scenario with its three
+      implementations side by side. The PHP storefront has its own live rule
+      viewer at <a href="{{ php_lab_url }}/protected.php" target="_blank"
+      rel="noopener">NovaWAF ↗</a>.</p>
+  </div>
+</section>
+
+<div class="cat-chips">
+  <a class="chip" href="#families">Filter families</a>
+  <a class="chip" href="#challenges">Per challenge × level</a>
+  <a class="chip" href="#php">PHP NovaWAF</a>
+</div>
+
+<section class="panel" id="families">
+  <div class="panel-head">
+    <h2>Filter families</h2>
+    <span class="muted">{{ families|length }} families · Low / Medium / High</span>
+  </div>
+
+  {% for fam in families %}
+  <details class="dev-filter" open>
+    <summary><b>{{ fam.title }}</b> <code>{{ fam.sub }}</code></summary>
+    <p class="muted">{{ fam.blurb }}</p>
+
+    {% for f in fam.filters %}
+    <details class="dev-filter" style="margin:10px 0 0">
+      <summary><code>{{ f.name }}</code>
+        {% if f.rules %}<span class="muted">· {{ f.rules|length }} rule{{ '' if f.rules|length == 1 else 's' }}</span>{% endif %}
+        {% if f.helpers %}<span class="muted">· + {{ f.helpers|length }} helper{{ '' if f.helpers|length == 1 else 's' }}</span>{% endif %}
+      </summary>
+
+      {% if f.rules %}
+      <h4>Rule table</h4>
+      <table class="mini">
+        <thead><tr><th>Group</th><th>Pattern</th><th>Replacement</th></tr></thead>
+        <tbody>
+          {% for r in f.rules %}
+          <tr>
+            <td><span class="tag">{{ r.group }}</span></td>
+            <td><code class="wrap">{{ r.pattern }}</code></td>
+            <td><code class="wrap">{{ r.replace if r.replace else '(deleted)' }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+
+      {% if f.source %}
+      <h4>Implementation</h4>
+      <pre>{{ f.source }}</pre>
+      {% endif %}
+
+      {% for h in f.helpers %}
+      <details class="dev-filter" style="margin:8px 0 0">
+        <summary>Shared helper <code>{{ h.name }}</code></summary>
+        <pre>{{ h.source }}</pre>
+      </details>
+      {% endfor %}
+    </details>
+    {% endfor %}
+  </details>
+  {% endfor %}
+</section>
+
+<section class="panel" id="challenges">
+  <div class="panel-head">
+    <h2>Per challenge × level</h2>
+    <span class="muted">{{ ladders|length }} scenarios · click to compare</span>
+  </div>
+  <p class="muted">The filter changes per level, so the payload must change too.
+    <span class="tag">3 ladders</span> marks scenarios where all three levels
+    use a different implementation; single-technique pages keep one bug.</p>
+
+  <table>
+    <thead>
+      <tr><th>Scenario</th><th>Path</th>
+        <th>Low</th><th>Medium</th><th>High</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in ladders %}
+      <tr>
+        <td>
+          <span class="tag cat">{{ row.ch.category }}</span>
+          {{ row.ch.title }}
+        </td>
+        <td><code>{{ row.ch.path }}</code></td>
+        {% for l in row.levels %}
+        <td><code>{{ l.filter }}</code></td>
+        {% endfor %}
+        <td>
+          {% if row.distinct %}<span class="tag">3 ladders</span>{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td colspan="6" style="padding-top:0">
+          <details class="dev-filter">
+            <summary>View the three implementations — <code>{{ row.ch.title }}</code></summary>
+            {% for l in row.levels %}
+            <h4>{{ level_label(l.level) }} — <code>{{ l.filter }}</code></h4>
+            {% if l.source %}
+            <pre>{{ l.source }}</pre>
+            {% else %}
+            <p class="muted">No server-side filter (client-side DOM scenario).</p>
+            {% endif %}
+            {% endfor %}
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" id="php">
+  <div class="panel-head"><h2>PHP NovaWAF (port 8002)</h2>
+    <span class="muted">real 403 engine · CRS rule ids · anomaly score</span></div>
+  <p>The PHP storefront does not sanitise and continue — it denies with
+    <code>403</code>, a transaction id, the matched rule ids and an anomaly
+    score, like ModSecurity. Open
+    <a href="{{ php_lab_url }}/protected.php" target="_blank" rel="noopener">
+    protected.php ↗</a> to see the active rule list change with the paranoia
+    level, and <a href="{{ php_lab_url }}/waf-log.php" target="_blank"
+    rel="noopener">the audit log ↗</a> for blocked transactions.</p>
+
+  <table class="mini">
+    <thead><tr><th>Level</th><th>Adds</th><th>Expected bypass family</th></tr></thead>
+    <tbody>
+      <tr><td><b>Low</b> (19 rules)</td>
+        <td><code>941100</code> script, <code>941110</code> JS URI,
+          <code>941170</code> alert, <code>941180</code> eval, SQLi/LFI/RCE,
+          CRLF, scanner UA</td>
+        <td>an event handler no rule names — <code>on*</code> is not covered</td></tr>
+      <tr><td><b>Medium</b> (23 rules)</td>
+        <td><code>941160</code> every <code>on*=</code>, <code>941150</code>
+          confirm, <code>941240</code> svg/math, SQLi time/stacked</td>
+        <td>move the code into an element the rules do not describe
+          (<code>iframe srcdoc</code>)</td></tr>
+      <tr><td><b>High</b> (26 rules)</td>
+        <td><code>941161</code> prompt, <code>941250</code> iframe,
+          <code>942230</code> hex/char</td>
+        <td>entity-encode the call after normalisation —
+          <code>&amp;#x70;rompt(1)</code></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">The engine normalises (NUL strip, URL-decode, comment/space
+    folding; High decodes twice) and blocks at the CRS default score of 5.
+    Critical = 5, error = 4, warning = 2.</p>
+
+  {% for f in php_sources %}
+  <details class="dev-filter" style="margin:10px 0 0">
+    <summary>View source — <code>php-lab/{{ f.name }}</code></summary>
+    {% if f.source %}
+    <pre>{{ f.source }}</pre>
+    {% else %}
+    <p class="muted">File not found.</p>
+    {% endif %}
+  </details>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -380,6 +380,21 @@ def test_header_level_selector_applies_everywhere(client):
     assert 'data-level="hard"' in body
 
 
+def test_waf_source_page_shows_every_level(client):
+    body = client.get("/waf").get_data(as_text=True)
+    # families and their real implementations
+    for name in ("waf_low", "waf_basic", "waf_strict", "waf_noalert",
+                 "waf_noalert3", "fn_high", "dom_strict"):
+        assert name in body
+    # the rule table, not just a function name
+    assert "_WAF_SIGNATURES" in body or "Rule table" in body
+    # per-challenge ladder: a hard filter source must be present too
+    assert "waf_strict" in body and "dom_strict" in body
+    assert "Per challenge" in body
+    # PHP engine source is included, not just linked
+    assert "php-lab/waf.php" in body and "941110" in body
+
+
 def test_assistant_get_does_not_crash(client):
     r = client.get("/api/assistant")
     assert r.status_code == 200
