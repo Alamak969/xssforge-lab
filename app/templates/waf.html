@@ -111,8 +111,8 @@
             <summary>View the three implementations — <code>{{ row.ch.title }}</code></summary>
             {% for l in row.levels %}
             <h4>{{ level_label(l.level) }} — <code>{{ l.filter }}</code></h4>
-            {% if l.source %}
-            <pre>{{ l.source }}</pre>
+            {% if l.entry and l.entry.source %}
+            <pre>{{ l.entry.source }}</pre>
             {% else %}
             <p class="muted">No server-side filter (client-side DOM scenario).</p>
             {% endif %}

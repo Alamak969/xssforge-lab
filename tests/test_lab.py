@@ -380,6 +380,15 @@ def test_header_level_selector_applies_everywhere(client):
     assert 'data-level="hard"' in body
 
 
+def test_challenge_page_shows_all_three_waf_sources(client):
+    body = client.get("/search?q=hi").get_data(as_text=True)
+    assert "WAF source — how Low / Medium / High" in body
+    for name in ("waf_low", "waf_basic", "waf_strict"):
+        assert name in body
+    # rule table, not just the function bodies
+    assert "javascript" in body and "on\\w+" in body
+
+
 def test_waf_source_page_shows_every_level(client):
     body = client.get("/waf").get_data(as_text=True)
     # families and their real implementations

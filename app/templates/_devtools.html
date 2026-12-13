@@ -1,15 +1,63 @@
 <div class="devtools">
   {% set requests = requests|default([]) %}
   {% set solved = solved|default([]) %}
-  {% if ch and active_filter %}
-  {% set AF = active_filter(ch.id) %}
-  {% if AF %}
+  {% if ch %}
+  {% set LAD = challenge_ladder(ch.id) %}
+  {% if LAD %}
   <details class="dev-filter">
-    <summary>🔎 How it filters — <code>{{ AF }}</code> <span class="muted">({{ level_label(level) }})</span></summary>
-    <pre>{{ filter_source(AF) }}</pre>
-    <p class="muted">Read the code: which parts of a payload does it remove? Craft input it
-      misses, then deliver it in a browser (alert fires + the toast confirms it).
-      Compare all three levels on <a href="/waf#challenges">WAF source →</a>.</p>
+    <summary>🔎 WAF source — how Low / Medium / High filter this page</summary>
+    <table class="mini">
+      <thead><tr><th>Level</th><th>Filter</th><th>Rules</th><th>Code</th></tr></thead>
+      <tbody>
+        {% for l in LAD %}
+        <tr>
+          <td>{{ level_label(l.level) }}
+            {% if l.level == level %}<span class="tag">active</span>{% endif %}</td>
+          <td><code>{{ l.filter }}</code></td>
+          <td>{{ l.entry.rules|length if l.entry else 0 }}</td>
+          <td><a href="#filter-{{ ch.id }}-{{ l.level }}">open ↓</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted">The filter changes at every level, so the payload must too. Read
+      the code, find what it misses, then deliver it in a browser (alert fires +
+      the toast confirms it). Full reference: <a href="/waf#challenges">/waf</a>
+      · plain text <a href="/waf.txt">/waf.txt</a>.</p>
+
+    {% for l in LAD %}
+    <details class="dev-filter" id="filter-{{ ch.id }}-{{ l.level }}"
+             {% if l.level == level %}open{% endif %}>
+      <summary>{{ level_label(l.level) }} — <code>{{ l.filter }}</code></summary>
+      {% if l.entry %}
+        {% if l.entry.rules %}
+        <h4>Rules</h4>
+        <table class="mini">
+          <thead><tr><th>Group</th><th>Pattern</th><th>Replacement</th></tr></thead>
+          <tbody>
+            {% for r in l.entry.rules %}
+            <tr>
+              <td><span class="tag">{{ r.group }}</span></td>
+              <td><code class="wrap">{{ r.pattern }}</code></td>
+              <td><code class="wrap">{{ r.replace if r.replace else '(deleted)' }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+        <h4>Implementation</h4>
+        <pre>{{ l.entry.source }}</pre>
+        {% for h in l.entry.helpers %}
+        <details class="dev-filter" style="margin:8px 0 0">
+          <summary>Shared helper <code>{{ h.name }}</code></summary>
+          <pre>{{ h.source }}</pre>
+        </details>
+        {% endfor %}
+      {% else %}
+      <p class="muted">No server-side filter (client-side DOM scenario).</p>
+      {% endif %}
+    </details>
+    {% endfor %}
   </details>
   {% endif %}
   {% endif %}

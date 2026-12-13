@@ -244,43 +244,50 @@ def _php_sources() -> list[dict]:
     return out
 
 
+def _filter_entry(name: str) -> dict:
+    """Everything needed to render one filter: code, rule table, helpers."""
+    helpers = []
+    for hname in _FILTER_HELPERS.get(name, []):
+        fn = getattr(filters, hname, None)
+        if fn is not None:
+            helpers.append({"name": hname,
+                            "source": inspect.getsource(fn).rstrip()})
+    return {"name": name, "source": _filter_source(name),
+            "rules": _filter_rules(name), "helpers": helpers}
+
+
 def _filter_catalog() -> list[dict]:
     out = []
     for title, sub, names, blurb in _FILTER_FAMILIES:
-        entries = []
-        for name in names:
-            helpers = []
-            for hname in _FILTER_HELPERS.get(name, []):
-                fn = getattr(filters, hname, None)
-                if fn is not None:
-                    helpers.append({"name": hname,
-                                    "source": inspect.getsource(fn).rstrip()})
-            entries.append({
-                "name": name,
-                "source": _filter_source(name),
-                "rules": _filter_rules(name),
-                "helpers": helpers,
-            })
         out.append({"title": title, "sub": sub, "blurb": blurb,
-                    "filters": entries})
+                    "filters": [_filter_entry(n) for n in names]})
     return out
+
+
+def _challenge_ladder(cid: str) -> list[dict]:
+    """The three implementations of one scenario, with full source."""
+    ch = BY_ID.get(cid)
+    if not ch:
+        return []
+    spec = ch.get("filters") or {}
+    if not spec:
+        # Single-technique page: one filter at every level.
+        name = applied_filter(ch, "easy")
+        if not name:
+            return []
+        spec = {lvl: name for lvl in LEVELS}
+    return [{"level": lvl, "filter": spec.get(lvl),
+             "entry": _filter_entry(spec[lvl]) if spec.get(lvl) else None}
+            for lvl in LEVELS]
 
 
 def _challenge_ladders() -> list[dict]:
     """Every scenario with the filter name + source at each of the three levels."""
     rows = []
-    for ch in BY_ID.values():
-        spec = ch.get("filters") or {}
-        if not spec:
+    for cid, ch in BY_ID.items():
+        levels = _challenge_ladder(cid)
+        if not levels:
             continue
-        levels = []
-        for lvl in LEVELS:
-            fname = spec.get(lvl)
-            levels.append({
-                "level": lvl,
-                "filter": fname,
-                "source": _filter_source(fname) if fname else "",
-            })
         rows.append({"ch": ch, "levels": levels,
                      "distinct": len({x["filter"] for x in levels}) > 1})
     rows.sort(key=lambda r: (r["ch"]["category"], r["ch"]["title"].lower()))
@@ -505,6 +512,7 @@ def _inject_globals():
                                     for l in LEVELS},
         "t": lambda k: i18n.translate(_lang(), k),
         "active_filter": _active_filter, "filter_source": _filter_source,
+        "challenge_ladder": _challenge_ladder,
         "lang": _lang(), "langs": i18n.LANGS,
         "php_lab_url": _php_lab_url(),
     }
