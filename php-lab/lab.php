@@ -53,9 +53,9 @@ $challenges = [
      "hint" => "Nothing fires until the button is clicked."],
 
     ["id" => "php-waf", "title" => "NovaWAF demo", "cat" => "waf",
-     "level" => "1–3", "stages" => true, "url" => "protected.php",
-     "desc" => "CRS-style signatures plus anomaly scoring; three paranoia levels.",
-     "hint" => "Each level blocks a different syntax category."],
+     "level" => "High first", "stages" => true, "url" => "protected.php",
+     "desc" => "CRS-style signatures plus anomaly scoring; opens at High, not Low.",
+     "hint" => "Each level blocks a different syntax category — drop to Low only to compare."],
 
     ["id" => "php-blind", "title" => "Visitor log → Staff console", "cat" => "blind",
      "level" => "1–3", "stages" => true, "url" => "ua.php",

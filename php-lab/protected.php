@@ -8,9 +8,12 @@ $level = $_GET["level"] ?? "";
 if ($level === "" && isset($_GET["mode"])) {
     $level = [1 => "low", 2 => "medium", 3 => "high"][(int) $_GET["mode"]] ?? "low";
 }
-// No explicit WAF level: follow the storefront's Low/Medium/High selector.
-if ($level === "") $level = lab_level();
-if (!in_array($level, ["low", "medium", "high"], true)) $level = "low";
+// No explicit WAF level: first visit starts at High, not the training Low.
+// Once you pick a level in the storefront selector, that choice is honoured.
+if ($level === "") {
+    $level = isset($_COOKIE[LAB_LEVEL_COOKIE]) ? lab_level() : "high";
+}
+if (!in_array($level, ["low", "medium", "high"], true)) $level = "high";
 
 $q = $_GET["q"] ?? "";
 $ua = $_SERVER["HTTP_USER_AGENT"] ?? "";
