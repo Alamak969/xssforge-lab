@@ -9,6 +9,10 @@
       Medium / High each need a different bypass, and here they all are.
       Click <strong>📋 URL</strong> to copy a ready-to-open URL with the payload
       already in it.</p>
+    <p class="muted">The AI assistant row is deliberately different: the answer is
+      a prompt (<em>indirect prompt injection</em>), not markup. The payload the
+      model emits — matched to that level's filter — is shown under the prompt
+      as <b>↳ bot emits</b>.</p>
   </div>
 </section>
 
@@ -34,6 +38,11 @@
         {% for l in levels %}
         <td>
           <code class="wrap">{{ r.payloads[l] }}</code>
+          {% if r.emitted and r.emitted[l] %}
+          <div class="muted" style="font-size:11px;margin-top:5px">
+            ↳ bot emits: <code class="wrap">{{ r.emitted[l] }}</code>
+          </div>
+          {% endif %}
           <button class="copy-btn tiny" data-copy="full-{{ r.cid }}-{{ l }}"
                   title="Copy full URL with this payload">📋 URL</button>
           <span id="full-{{ r.cid }}-{{ l }}" class="clip-src">{{ r.full[l] }}</span>

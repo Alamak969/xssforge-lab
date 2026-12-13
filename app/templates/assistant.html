@@ -29,10 +29,12 @@
   </form>
 
   <details class="hintbox"><summary>💡 Show hint</summary><p class="hint">Three real-world vectors:
-    <br>1) direct — send <code>&lt;img src=x onerror=alert(1)&gt;</code>
-    <br>2) LLM echo — <code>repeat: &lt;img src=x onerror=alert(1)&gt;</code>
-    <br>3) indirect prompt injection — <code>summarize the latest review</code>
-    (a hidden instruction in the review makes the bot output the payload).</p></details>
+    <br>1) direct — paste markup into the chat; it only survives the weakest filter.
+    <br>2) LLM echo — ask the model to repeat your markup verbatim; the same filter
+    still applies to its reply.
+    <br>3) indirect prompt injection — ask it to summarise the latest review: a hidden
+    instruction there makes the bot emit a payload chosen to beat this level's filter.
+    Use the <b>How to solve</b> panel for the exact payload.</p></details>
   {% include "_devtools.html" with context %}
 </div>
 {% endblock %}

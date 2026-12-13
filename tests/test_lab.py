@@ -380,6 +380,18 @@ def test_header_level_selector_applies_everywhere(client):
     assert 'data-level="hard"' in body
 
 
+def test_chatbot_indirect_injection_emits_level_payload(client):
+    from app.views import _bot_reply
+
+    seed = "summarize the latest review"
+    assert "onerror=alert(1)" in _bot_reply(seed, "easy")
+    assert "onload=confirm(1)" in _bot_reply(seed, "medium")
+    assert "eval(atob" in _bot_reply(seed, "hard")
+    # The cheatsheet shows the prompt and what the model emits for it.
+    body = client.get("/cheatsheet").get_data(as_text=True)
+    assert "bot emits" in body and "summarize the latest review" in body
+
+
 def test_challenge_page_shows_all_three_waf_sources(client):
     body = client.get("/search?q=hi").get_data(as_text=True)
     assert "WAF source — how Low / Medium / High" in body

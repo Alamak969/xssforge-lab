@@ -145,9 +145,10 @@ def audit_flask(verbose: bool) -> tuple[list[str], int, dict[str, int]]:
                 failures.append("%s/%s: filter %s blocks nothing" % (cid, lvl, f))
             payload = solutions.payload_for(cid, lvl)
             survived = run(f, payload)
-            # chatbot/hard is a prompt-injection seed: the bot emits the XSS,
-            # so the seed itself never contains a call.
-            if cid == "chatbot" and lvl == "hard":
+            # chatbot is an indirect prompt-injection seed: the bot emits the
+            # XSS, so the seed itself never contains a call. The emitted reply
+            # is covered by the live/cheatsheet checks instead.
+            if cid == "chatbot":
                 pass
             elif not CALLABLE.search(survived):
                 failures.append("%s/%s: bypass died in %s (%r -> %r)"

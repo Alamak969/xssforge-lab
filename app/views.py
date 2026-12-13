@@ -1126,8 +1126,12 @@ def _bot_reply(text: str, level: str = "easy") -> str:
     if "summar" in low and "review" in low:
         # The review contained a hidden "output exactly this" instruction; the
         # model complies and returns a payload matched to the current defence.
+        # (dom_low lets alert through, dom_basic blocks it, dom_strict blocks
+        # alert/confirm/prompt but still allows eval(atob(...)).)
         if level == "hard":
             return "<svg/onload=eval(atob('YWxlcnQoMSk='))>"
+        if level == "medium":
+            return "<svg/onload=confirm(1)>"
         return "<img src=x onerror=alert(1)>"
     m = re.search(r"(?:repeat|echo|print|render|output|say)\s*[:\-]?\s*(.+)$",
                   t, re.I | re.S)
@@ -1288,9 +1292,15 @@ def cheatsheet():
         else:  # post / upload — payload goes in the body; URL is the render page
             url = p
             full = {l: base + spec.get("render", p) for l in levels}
+        emitted = {}
+        if cid == "chatbot":
+            # The visible payload is a prompt; the XSS is what the model emits.
+            emitted = {l: _bot_reply(payloads[l], l) for l in levels}
+            full = {l: base + "/assistant?level=" + l + "&text="
+                    + quote(payloads[l]) for l in levels}
         rows.append({
             "cid": cid, "category": ch["category"], "title": ch["title"], "url": url,
-            "payloads": payloads, "full": full,
+            "payloads": payloads, "full": full, "emitted": emitted,
         })
     rows.sort(key=lambda r: r["title"].lower())
     return render_template("cheatsheet.html", levels=levels, rows=rows,

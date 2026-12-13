@@ -210,9 +210,9 @@ FEATURES = [
          description="The AI assistant renders its replies as markdown/HTML. A crafted "
                      "prompt (or a booby-trapped review it summarises) makes it emit an "
                      "XSS payload — PortSwigger's 'insecure output handling'.",
-         goal="Fire alert(1): send the payload directly, ask it to 'repeat: "
-              "<img src=x onerror=alert(1)>', or 'summarize the latest review' "
-              "(indirect prompt injection).",
+         goal="Fire alert(1): the durable route is indirect prompt injection — ask "
+              "it to 'summarize the latest review'. A hidden instruction in the "
+              "review makes the bot emit a payload that beats the current filter.",
          fix="Sanitize model and user output (DOMPurify) before rendering; use text, not "
              "innerHTML, for untrusted model output; add CSP."),
     dict(id="react", category="modern", level="hard", order_no=7,

