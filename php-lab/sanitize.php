@@ -1,15 +1,11 @@
 <?php
-/* Product reviews — addslashes() used as "security" at Low; the shared ladder
- * takes over at Medium/High. */
+/* Product reviews — every level runs the shared text ladder. (The historical
+ * addslashes() bug is kept as a note, not as the Low rung: Low is a real WAF.) */
 include "inc.php";
 $level = lab_level();
 page_top("Product reviews", "php-sanitize", "reviews", true);
 $msg = $_GET["msg"] ?? "";
-if ($level === "low") {
-    $shown = addslashes($msg);
-} else {
-    $shown = lab_filter_text($msg, $level);
-}
+$shown = lab_filter_text($msg, $level);
 ?>
 <div class="two-col">
   <div class="panel">
@@ -21,8 +17,7 @@ if ($level === "low") {
     </form>
     <p class="muted" style="margin-top:20px">Published comment:</p>
     <?php
-    // THE BUG: addslashes() escapes quotes, not HTML. At higher levels the
-    // shared filter is still imperfect in the same documented way.
+    // THE BUG: the shared WAF is still imperfect in the documented way.
     echo '<p class="sink">' . $shown . '</p>';
     ?>
     <p class="note">All reviews are moderated within one business day. Reviews that

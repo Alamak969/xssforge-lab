@@ -7,11 +7,12 @@
  *
  * The ladder is a different *category* at every stage, not the same blacklist
  * made stronger:
- *   Low    — the page's original legacy bug (raw echo, addslashes, ...)
- *   Medium — blocks the tag family and JS URIs, so an event handler still works
- *   High   — also strips every on*= handler and the alert/confirm/prompt words,
- *            but (like a real WAF) never decodes HTML entities. The browser
- *            decodes them later, which is the documented bypass.
+ *   Low    — signature pass: script tags, JS URIs, literal alert()
+ *   Medium — adds every on*= handler plus confirm()/eval(), so the bypass
+ *            moves into srcdoc and relies on the HTML parser
+ *   High   — adds srcdoc, the dialog words and plugin tags, but (like a real
+ *            WAF) never decodes HTML entities. The browser decodes them later,
+ *            which is the documented bypass (entity-encoded javascript: URL).
  *
  * Technique pages that are not context-free (PHP_SELF, ENT_COMPAT attribute,
  * onclick, LFI, blind log) stay single-technique; the dashboard labels them.
@@ -70,7 +71,7 @@ function lab_level_bar(string $current = ""): string {
               . lab_level_url($path, $key) . '">' . e(lab_level_label($key)) . '</a>';
     }
     $note = [
-        "low" => "legacy code, no defence",
+        "low" => "signature pass: tag, JS URI, alert()",
         "medium" => "tag + JS-URI block",
         "high" => "handler + function block, entities untouched",
     ][$current];
@@ -78,62 +79,102 @@ function lab_level_bar(string $current = ""): string {
     return $out;
 }
 
+/** Delete every match until the value stops changing (no token reassembly). */
+function lab_strip(string $value, array $patterns): string {
+    $prev = null;
+    while ($value !== $prev) {
+        $prev = $value;
+        foreach ($patterns as $re) {
+            $value = preg_replace($re, '', $value);
+        }
+    }
+    return $value;
+}
+
 /**
- * Text-context ladder (raw echo, addslashes, $_REQUEST, stored UA...).
+ * Text-context ladder (search echo, reviews, support, stored UA).
  *
- * Deleting the tag family at Medium leaves event handlers intact; High then
- * strips handlers and the dialog words but deliberately does not decode
- * entities, so `<iframe srcdoc="&lt;script&gt;...&lt;/script&gt;">` reaches the
- * browser untouched. That differential is the intended High bypass.
+ * Low is a real signature pass, not raw: script tags, JS URIs and the literal
+ * alert() are removed. An unnamed handler still fires (`onerror=confirm(1)`).
+ * Medium removes every handler and confirm()/eval(); the bypass moves into
+ * `srcdoc`, whose entity-encoded script the byte-wise WAF never sees as code.
+ * High removes srcdoc, the dialog words and plugin tags, but still never
+ * decodes entities: an entity-encoded `javascript:` in an href survives.
  */
 function lab_filter_text(string $value, ?string $level = null): string {
     $level = $level ?? lab_level();
+
+    // Low: structural signatures only.
+    $value = lab_strip($value, [
+        '#<\s*/?\s*script\b[^>]*>#i',
+        '#(?:java|vb)script\s*:#i',
+        '#\balert\s*\(#i',
+    ]);
     if ($level === "low") return $value;
 
-    // Medium: remove <script> tags and JS URIs.
-    $value = preg_replace('#<\s*/?\s*script\b[^>]*>#i', '', $value);
-    $value = preg_replace('#(?:java|vb)script\s*:#i', '', $value);
+    // Medium: every inline handler, confirm()/eval(), still no srcdoc rule.
+    $value = lab_strip($value, [
+        '#\bon\w+\s*=#i',
+        '#\b(?:confirm|eval)\s*\(#i',
+    ]);
     if ($level === "medium") return $value;
 
-    // High: every inline handler, the dialog words, plugin tags, data: URIs.
-    $value = preg_replace('#\bon\w+\s*=#i', '', $value);
-    $value = preg_replace('#\b(?:alert|confirm|prompt)\s*\(#i', '', $value);
-    $value = preg_replace('#<\s*(?:object|embed|base|meta)\b#i', '', $value);
-    $value = preg_replace('#data\s*:\s*text/html#i', '', $value);
-    return $value;
+    // High: dialog words, srcdoc, plugin tags, data:text/html. Entities stay.
+    return lab_strip($value, [
+        '#\b(?:alert|confirm|prompt|eval|Function)\b#i',
+        '#\bsrcdoc\b#i',
+        '#data\s*:\s*text/html#i',
+        '#<\s*(?:object|embed|base|meta)\b#i',
+    ]);
 }
 
 /**
- * Inline-handler ladder (handler.php's onclick). The browser decodes character
- * references inside an attribute value, so High can only remove the literal
- * words — `&#97;lert(1)` still compiles to alert(1).
+ * Inline-handler ladder (handler.php's onclick).
+ *
+ * Low removes alert( only; Medium adds confirm(; High adds prompt/eval/Function.
+ * The browser decodes character references inside the attribute, so High can
+ * only remove literal words — `&#97;lert(1)` still compiles to alert(1).
  */
 function lab_filter_handler(string $value, ?string $level = null): string {
     $level = $level ?? lab_level();
+    $value = lab_strip($value, ['#\balert\s*\(#i']);
     if ($level === "low") return $value;
-    if ($level === "medium") return preg_replace('#alert#i', '', $value);
-    return preg_replace('#\b(?:alert|confirm|prompt|eval|Function)\b#i', '', $value);
+    $value = lab_strip($value, ['#\bconfirm\s*\(#i']);
+    if ($level === "medium") return $value;
+    return lab_strip($value, ['#\b(?:prompt|eval|Function)\b#i']);
 }
 
 /**
- * Script-context ladder (an inline <script> with the value in a JS string or
- * JSON blob).
+ * Script-context ladder (the value lands inside an inline <script> string).
  *
- * Low is raw. Medium escapes quotes/backslashes, so the JS string cannot be
- * broken — but the HTML parser still ends the script element at `</script>`.
- * High additionally strips opening <script> tags, handlers and dialog words,
- * yet the closing tag still terminates the block: that is the bypass.
+ * Every level escapes quotes/backslashes with addslashes(), so breaking the JS
+ * string is never the answer. Low strips opening <script> tags; the HTML parser
+ * still ends the element at a literal </script>, which is the Low bypass.
+ * Medium also removes alert() and JS URIs; High also removes handlers, the
+ * dialog words and srcdoc. The High bypass is an entity-encoded javascript:
+ * URL after the closing tag — the WAF sees bytes, the browser sees code.
  */
 function lab_filter_js(string $value, ?string $level = null): string {
     $level = $level ?? lab_level();
-    if ($level === "low") return $value;
     $value = addslashes($value);
+
+    // All levels: opening tags only. A closing </script> still ends the block.
+    $value = lab_strip($value, ['#<\s*script\b[^>]*>#i']);
+    if ($level === "low") return $value;
+
+    $value = lab_strip($value, [
+        '#\balert\s*\(#i',
+        '#(?:java|vb)script\s*:#i',
+    ]);
     if ($level === "medium") return $value;
-    // Opening tags only. A closing </script> is still parsed by the browser.
-    $value = preg_replace('#<\s*script\b[^>]*>#i', '', $value);
-    $value = preg_replace('#\bon\w+\s*=#i', '', $value);
-    $value = preg_replace('#\b(?:alert|confirm|prompt)\s*\(#i', '', $value);
-    return $value;
+
+    return lab_strip($value, [
+        '#\bon\w+\s*=#i',
+        '#\b(?:confirm|prompt|eval|Function)\b#i',
+        '#\bsrcdoc\b#i',
+        '#data\s*:\s*text/html#i',
+        '#<\s*(?:object|embed|base|meta)\b#i',
+    ]);
 }
 
 /**

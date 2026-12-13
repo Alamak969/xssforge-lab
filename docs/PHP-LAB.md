@@ -19,30 +19,38 @@ The storefront has the same three-stage idea as the `:8000` lab. Pick a level on
 the dashboard or on any challenge page; it is stored in a cookie so reloads and
 links keep it. The rung changes the *defence category*, not its strength:
 
+There is no raw mode: Low is a real signature pass, not the original legacy
+echo.
+
 | Level | Defence applied to stageable sinks | Bypass family |
 |-------|-----------------------------------|---------------|
-| Low | the page's original bug (`echo`, `addslashes`, `strip_tags`, raw `$_REQUEST`) | the documented payload |
-| Medium | removes `<script>` tags and `javascript:`/`vbscript:` URIs | any event handler, e.g. `<img src=x onerror=confirm(1)>` |
-| High | also strips every `on*=` handler and `alert`/`confirm`/`prompt`, plus plugin tags | entities are never decoded: `<iframe srcdoc="&lt;script&gt;parent.eval(atob('…'))&lt;/script&gt;">` |
+| Low | removes `<script>` tags, `javascript:`/`vbscript:` URIs and literal `alert(` | an unnamed event handler: `<img src=x onerror=confirm(1)>` |
+| Medium | also removes every `on*=` handler and `confirm(`/`eval(` | move the code into `srcdoc`, whose entity-encoded script the WAF never sees as code: `<iframe srcdoc="&lt;script&gt;prompt(1)&lt;/script&gt;">` |
+| High | also removes `srcdoc`, `alert`/`confirm`/`prompt`/`eval`/`Function`, plugin tags and `data:text/html` | entities are never decoded: `<a href=javas&#99;ript:&#99;onfirm(1)>x</a>` (click) |
 
-`handler.php` uses the attribute-specific rung: Low `alert(1)`, Medium
-`confirm(1)` (the word `alert` is removed), High `&#97;lert(1)` (the browser
-decodes the character reference inside the `onclick` attribute).
+`handler.php` uses the attribute-specific rung: Low `confirm(1)` (only `alert(`
+is removed), Medium `prompt(1)` (adds `confirm(`), High `&#97;lert(1)` (removes
+the literal words; the browser decodes the character reference inside `onclick`).
+
+`script.php` escapes quotes at **every** level (addslashes), so breaking the JS
+string is never the answer. Low still lets a literal `</script>` end the block
+(`</script><img src=x onerror=alert(1)>`); Medium removes `alert(`; High removes
+handlers and dialog words, leaving the entity-encoded `javascript:` URL.
 
 Stageable pages: `echo.php`, `sanitize.php`, `strip_tags.php`, `request.php`,
 `handler.php`, and the blind `User-Agent` rendered in `admin.php`. Technique
 pages keep their single context (PHP_SELF path, `ENT_COMPAT` single-quoted
 attribute, `onclick`, LFI) and are labelled **single technique** on the
-dashboard. `protected.php` follows the same global level by default, and still
-accepts `?level=low|medium|high` explicitly.
+dashboard. `protected.php` opens at **High** on a first visit (Low is still
+selectable for comparison), and accepts `?level=low|medium|high` explicitly.
 
 | Page | The bug |
 |---|---|
-| `echo.php?q=` | raw `echo $_GET["q"]` into the results line |
+| `echo.php?q=` | results line echoes whatever survives the shared ladder |
 | `self.php/<path>` | `$_SERVER["PHP_SELF"]` into a form `action` |
 | `legacy.php?msg=` | `htmlspecialchars(…, ENT_COMPAT)` inside a single-quoted attribute |
-| `sanitize.php?msg=` | `addslashes()` used as XSS defence |
-| `strip_tags.php?msg=` | allowlist `strip_tags()` keeps whole tags and handlers |
+| `sanitize.php?msg=` | shared ladder (historically `addslashes()` was the "fix") |
+| `strip_tags.php?msg=` | shared ladder (historically a `strip_tags()` allowlist) |
 | `request.php?note=` | `$_REQUEST` merges GET + POST + COOKIE |
 | `handler.php?msg=` | input becomes an inline `onclick` handler (click to fire) |
 | `ua.php` → `admin.php` | blind XSS: the raw `User-Agent` is rendered in the staff console |

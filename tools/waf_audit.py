@@ -93,13 +93,16 @@ CALLABLE = re.compile(
 
 # Documented PHP bypasses, one per ladder level (see answers.php).
 PHP_BYPASS = {
-    ("text", "medium"): '<img src=x onerror=alert(1)>',
-    ("text", "high"): '<iframe srcdoc="&lt;script&gt;prompt(1)&lt;/script&gt;">',
-    ("handler", "medium"): "confirm(1)",
+    ("text", "low"):    "<img src=x onerror=confirm(1)>",
+    ("text", "medium"): '<iframe srcdoc="&lt;script&gt;prompt(1)&lt;/script&gt;">',
+    ("text", "high"):   "<a href=javas&#99;ript:&#99;onfirm(1)>x</a>",
+    ("handler", "low"): "confirm(1)",
+    ("handler", "medium"): "prompt(1)",
     ("handler", "high"): "&#97;lert(1)",
-    ("js", "medium"): "</script><img src=x onerror=alert(1)>",
-    ("js", "high"): "</script><iframe srcdoc=&lt;script&gt;parent.eval(1)&lt;/script&gt;>",
-    ("max", "low"): '<iframe srcdoc="&lt;script&gt;parent.eval(atob(\'YWxlcnQoMSk=\'))&lt;/script&gt;">',
+    ("js", "low"):      "</script><img src=x onerror=alert(1)>",
+    ("js", "medium"):   "</script><img src=x onerror=confirm(1)>",
+    ("js", "high"):     "</script><a href=javas&#99;ript:&#99;onfirm(1)>x</a>",
+    ("max", "low"):     '<iframe srcdoc="&lt;script&gt;parent.eval(atob(\'YWxlcnQoMSk=\'))&lt;/script&gt;">',
 }
 
 
@@ -233,11 +236,7 @@ def audit_php(verbose: bool) -> list[str]:
             sig = _php_blocked(data[ladder][lvl])
             sigs[lvl] = sig
             if not sig:
-                # Legacy pages keep their original bug at Low on purpose: the
-                # first rung is "no defence", the WAF starts at Medium. This is
-                # reported, not failed — protected.php is the real 3-level WAF.
-                print("  note: %s/low is the legacy page bug (no WAF by design)"
-                      % ladder)
+                failures.append("php/%s/%s: blocks nothing" % (ladder, lvl))
             if verbose:
                 print("  %-8s %-6s blocks: %s"
                       % (ladder, lvl, ", ".join(sig) or "NOTHING"))

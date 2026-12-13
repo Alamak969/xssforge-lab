@@ -34,13 +34,13 @@ $challenges = [
 
     ["id" => "php-sanitize", "title" => "Product reviews", "cat" => "reflected",
      "level" => "1–3", "stages" => true, "url" => "sanitize.php?msg=Great%20product!",
-     "desc" => "addslashes() is treated as an XSS defence at Low.",
-     "hint" => "Quotes are escaped; tags are not."],
+     "desc" => "Shared WAF ladder; Low removes tags, JS URIs and alert().",
+     "hint" => "Low still trusts a handler that is not named in its rules."],
 
     ["id" => "php-strip", "title" => "Comment box", "cat" => "reflected",
      "level" => "1–3", "stages" => true, "url" => "strip_tags.php?msg=hello",
-     "desc" => "An allowlist strip_tags() keeps whole tags at Low.",
-     "hint" => "An allowed tag can still carry a handler."],
+     "desc" => "Shared WAF ladder; the entity differential is the High bypass.",
+     "hint" => "High removes srcdoc and the dialog words, never the entities."],
 
     ["id" => "php-request", "title" => "Contact support", "cat" => "reflected",
      "level" => "1–3", "stages" => true, "url" => "request.php?note=hello",
@@ -122,9 +122,9 @@ page_top("Challenge dashboard", "php-lab", "lab");
        href="<?php echo e("lab.php?level=" . $key); ?>">
       <b><?php echo e(lab_level_label($key)); ?></b>
       <span><?php echo [
-          "low" => "legacy code, no defence",
-          "medium" => "tags + JS URIs blocked",
-          "high" => "handlers + functions blocked",
+          "low" => "script / JS URI / alert() removed",
+          "medium" => "handlers + confirm()/eval() removed",
+          "high" => "srcdoc + dialog words removed",
       ][$key]; ?></span>
     </a>
     <?php endforeach; ?>

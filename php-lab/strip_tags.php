@@ -1,15 +1,11 @@
 <?php
-/* Comment box — strip_tags() with an allowlist as "sanitization" at Low; the
- * shared ladder applies at Medium/High. */
+/* Comment box — every level runs the shared text ladder. (The historical
+ * strip_tags() allowlist is kept as a note, not as the Low rung.) */
 include "inc.php";
 $level = lab_level();
 page_top("Comment box", "php-strip", "reviews", true);
 $msg = $_GET["msg"] ?? "";
-if ($level === "low") {
-    $shown = strip_tags($msg, "<img><svg><a><p>");
-} else {
-    $shown = lab_filter_text($msg, $level);
-}
+$shown = lab_filter_text($msg, $level);
 ?>
 <div class="two-col">
   <div class="panel">
@@ -21,12 +17,12 @@ if ($level === "low") {
     </form>
     <p class="muted" style="margin-top:20px">Preview:</p>
     <?php
-    // THE BUG: an allowlist keeps allowed tags whole — handlers and all.
+    // THE BUG: the shared WAF misses an entity-encoded vector at High.
     echo '<div class="sink">' . $shown . '</div>';
     ?>
-    <p class="note">Basic formatting is allowed: <code>&lt;img&gt;</code>,
-      <code>&lt;svg&gt;</code>, <code>&lt;a&gt;</code> and <code>&lt;p&gt;</code>.
-      Everything else is removed.</p>
+    <p class="note">Formatting used to allow <code>&lt;img&gt;</code>,
+      <code>&lt;svg&gt;</code>, <code>&lt;a&gt;</code> and <code>&lt;p&gt;</code>;
+      the current filter follows the site-wide WAF level.</p>
   </div>
   <aside class="panel">
     <h2>Need a faster answer?</h2>
