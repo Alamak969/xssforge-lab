@@ -31,6 +31,10 @@ else
 fi
 
 echo
+echo ">> payload audit (all documented payloads, levels and WAF source):"
+.venv/bin/python tools/check_payloads.py --brief
+
+echo
 echo "XSSForge Lab ready."
 echo "  Start:  ./start.sh        (or: .venv/bin/python run.py)"
 echo "  Open:   http://127.0.0.1:8000"

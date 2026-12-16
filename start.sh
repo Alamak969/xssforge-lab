@@ -78,4 +78,12 @@ if [ "$QUIET_FLAG" = 1 ]; then
   export XSSFORGE_LAB_QUIET="${XSSFORGE_LAB_QUIET:-1}"
 fi
 
+# Show that the shipped payloads still match every level on every start.
+# Full per-feature table: .venv/bin/python tools/check_payloads.py
+if [ -f tools/check_payloads.py ]; then
+  .venv/bin/python tools/check_payloads.py --brief || {
+    echo ">> WARNING: payload audit failed — run: .venv/bin/python tools/check_payloads.py" >&2
+  }
+fi
+
 exec .venv/bin/python run.py "$@"

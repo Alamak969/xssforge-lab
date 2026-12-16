@@ -119,8 +119,13 @@ For a fast offline pass (no browser) that also proves the cheatsheet and the
 `/waf` + `/waf.txt` source pages agree with the WAF, run:
 
 ```bash
-python tools/check_payloads.py     # 192 checks, 0 failures
+python tools/check_payloads.py           # full per-feature table
+python tools/check_payloads.py --brief   # one line: payload audit: 192 checks, 0 failures
 ```
+
+`./setup.sh` and `./start.sh` both run the brief audit and print its summary, so
+a start-up that says `payload audit: 192 checks, 0 failures` has confirmed the
+documented payloads, the WAF ladders and the source pages agree.
 
 It replays the decode stages that happen before filtering: `/coupon` double
 URL-decodes, `/wishlist` double-decodes the fragment, `/settings` decodes once.

@@ -21,6 +21,7 @@ Checks, per feature:
 """
 from __future__ import annotations
 
+import argparse
 import os
 import sys
 from urllib.parse import unquote
@@ -52,6 +53,10 @@ def _filtered(cid: str, fname: str, payload: str) -> str:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--brief", action="store_true",
+                    help="print only the summary line (used by setup.sh/start.sh)")
+    args = ap.parse_args()
     problems: list[str] = []
     rows: list[tuple[str, str, str, bool]] = []
 
@@ -122,13 +127,13 @@ def main() -> int:
                         problems.append("%s/%s: %s missing %s" % (page, ch["id"], lvl, name))
 
     total = len(rows)
-    passed = sum(1 for r in rows if r[3])
-    print("%-14s %-7s %-12s %s" % ("FEATURE", "LEVEL", "CHECK", "RESULT"))
-    print("-" * 52)
-    for cid, lvl, what, ok in rows:
-        print("%-14s %-7s %-12s %s" % (cid, lvl, what, "ok" if ok else "FAIL"))
-    print("-" * 52)
-    print("%d checks, %d failures" % (total, len(problems)))
+    if not args.brief:
+        print("%-14s %-7s %-12s %s" % ("FEATURE", "LEVEL", "CHECK", "RESULT"))
+        print("-" * 52)
+        for cid, lvl, what, ok in rows:
+            print("%-14s %-7s %-12s %s" % (cid, lvl, what, "ok" if ok else "FAIL"))
+        print("-" * 52)
+    print("payload audit: %d checks, %d failures" % (total, len(problems)))
     for p in problems:
         print("FAIL:", p)
     return 1 if problems else 0
