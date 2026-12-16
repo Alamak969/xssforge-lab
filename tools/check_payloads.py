@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from urllib.parse import unquote
 
@@ -43,6 +44,22 @@ def _decode(cid: str, value: str) -> str:
     for _ in range(_PRE_DECODE.get(cid, 0)):
         out = unquote(out)
     return out
+
+
+# Nested-tag challenge: the sanitizer's output is not the payload but the
+# payload with one tag removed, reassembled into a live script element.
+_NEST_EXPECT = {
+    "easy": "<script>alert(1)</script>",
+    "medium": "<script>alert('xss')</script>",
+    "hard": "<script>window['ale'+'rt']('xss')</script>",
+}
+_SCRIPT_PAIR = re.compile(r"<script\b[^>]*>.*?</script>", re.I | re.S)
+_LIVE_CALL = re.compile(r"alert|confirm|prompt|eval|atob|window\[|self\[", re.I)
+
+
+def _nested_live(out: str) -> bool:
+    """A reconstructed, closed script element carrying a call."""
+    return bool(_SCRIPT_PAIR.search(out) and _LIVE_CALL.search(out))
 
 
 def _filtered(cid: str, fname: str, payload: str) -> str:
@@ -74,7 +91,10 @@ def main() -> int:
             if cid == "chatbot":
                 continue  # indirect prompt injection: the reply carries it
             out = _filtered(cid, applied_filter(ch, lvl), payload)
-            ok = out == _decode(cid, payload)
+            if cid == "nested":
+                ok = out.lower() == _NEST_EXPECT[lvl]
+            else:
+                ok = out == _decode(cid, payload)
             rows.append((cid, lvl, "own", ok))
             if not ok:
                 problems.append("%s/%s: own payload changed by %s: %r -> %r"
@@ -89,13 +109,16 @@ def main() -> int:
                     continue
                 payload = solutions.payload_for(cid, lo)
                 out = _filtered(cid, fname, payload)
-                # The weaker payload must not come out executable. Compare
-                # against its decoded form: an encoded payload that is simply
-                # left encoded was never live in the first place.
-                survive = out == _decode(cid, payload) and "alert" in out.lower()
-                survive = survive or out == _decode(cid, payload) and (
-                    "confirm" in out.lower() or "prompt" in out.lower()
-                    or "eval" in out.lower() or "ontoggle" in out.lower())
+                if cid == "nested":
+                    survive = _nested_live(out)
+                else:
+                    # The weaker payload must not come out executable. Compare
+                    # against its decoded form: an encoded payload that is simply
+                    # left encoded was never live in the first place.
+                    survive = out == _decode(cid, payload) and "alert" in out.lower()
+                    survive = survive or out == _decode(cid, payload) and (
+                        "confirm" in out.lower() or "prompt" in out.lower()
+                        or "eval" in out.lower() or "ontoggle" in out.lower())
                 rows.append((cid, hi, "reuse " + lo, not survive))
                 if survive:
                     problems.append("%s: %s payload still live at %s (%s)"

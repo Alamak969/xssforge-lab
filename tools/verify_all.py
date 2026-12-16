@@ -45,6 +45,7 @@ FEATURES = [
     ("login", "get", "/login?user={p}", _p("login"), ""),
     ("noalert", "get", "/feedback?msg={p}", _p("noalert"), ""),
     ("decode", "get", "/coupon?code={p}", _p("decode"), ""),
+    ("nested", "get", "/saved?q={p}", _p("nested"), ""),
     ("cart", "get", "/cart?item={p}", _p("cart"), ""),
     ("checkout", "get", "/checkout?gift={p}", _p("checkout"), ""),
     ("about", "get", "/about?ref={p}", _p("about"), ""),

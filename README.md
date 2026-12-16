@@ -39,7 +39,7 @@ profile, settings and more — across three difficulty stages.
 - **Real PHP storefront on port 8002** — separate `php-lab/` with real PHP sinks
   and NovaWAF (CRS-style anomaly scoring, 403s, audit log). See
   [docs/PHP-LAB.md](docs/PHP-LAB.md).
-- **Verification tooling** — headless-browser verification of all 33 scenarios
+- **Verification tooling** — headless-browser verification of all 34 scenarios
   at every level, plus scanner integration. See
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 

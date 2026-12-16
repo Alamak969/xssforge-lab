@@ -194,6 +194,13 @@ _FILTER_FAMILIES = [
      "not share the generic ladder. Cart watches the end tag (plain close, then "
      "whitespace-tolerant, then attributes); checkout removes dialog call words "
      "and leaves quotes alone. Different defences, different bypasses."),
+    ("Single-pass strippers (nested tags)", "nest_low → nest_med → nest_high",
+     ["nest_low", "nest_med", "nest_high"],
+     "A buggy sanitizer that calls regex once: deleting a nested copy of a tag "
+     "joins the surrounding pieces back into a live one. Low strips opening "
+     "<script>, Medium strips closing </script>, High strips both in one pass "
+     "and blocks dialog words, so the bypass nests both ends and splits the "
+     "call word. The stable filters elsewhere never allow reassembly."),
     ("No-alert family", "waf_noalert → waf_noalert2 → waf_noalert3",
      ["waf_noalert", "waf_noalert2", "waf_noalert3"],
      "Bans the dialog words one by one and deletes every closing tag, so the "
@@ -221,6 +228,9 @@ _FILTER_HELPERS = {
     "waf_low": ["_waf_normalize", "_waf_run"],
     "waf_basic": ["_waf_normalize", "_waf_run"],
     "waf_strict": ["_waf_normalize", "_waf_run"],
+    "nest_low": ["_sub_once"],
+    "nest_med": ["_sub_once"],
+    "nest_high": ["_sub_once"],
 }
 
 
@@ -236,6 +246,9 @@ def _filter_rules(name: str) -> list[dict]:
         "checkout_low": [("call word", p, r) for p, r in filters._CHECKOUT_LOW],
         "checkout_med": [("call word", p, r) for p, r in filters._CHECKOUT_MED],
         "checkout_high": [("call word", p, r) for p, r in filters._CHECKOUT_HIGH],
+        "nest_low": [("one-pass strip", p, r) for p, r in filters._NEST_LOW],
+        "nest_med": [("one-pass strip", p, r) for p, r in filters._NEST_MED],
+        "nest_high": [("one-pass strip", p, r) for p, r in filters._NEST_HIGH],
     }
     if name in tables:
         return [{"group": g, "pattern": p, "replace": r}
@@ -770,6 +783,11 @@ def coupon():
     ch = BY_ID["decode"]
     value = unquote(request.args.get(ch["param"], ""))
     return _challenge_view(ch, _reflected_echo(ch, value))
+
+
+@app.route("/saved")
+def saved_search():
+    return _reflected_route("nested")
 
 
 # ---------------------------------------------------------------------------

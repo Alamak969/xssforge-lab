@@ -449,6 +449,7 @@ def test_waf_txt_renders_every_ladder(client):
     body = r.get_data(as_text=True)
     assert "Per challenge x level" in body
     for name in ("cart_low", "cart_high", "checkout_low", "checkout_high",
+                 "nest_low", "nest_med", "nest_high",
                  "waf_strict", "dom_strict"):
         assert name in body
 
@@ -462,6 +463,40 @@ def test_cheatsheet_copies_a_command_when_payload_is_not_in_the_url(client):
     assert "📋 Command" in body
     # GET rows still copy a URL.
     assert "📋 URL" in body
+
+
+def test_nested_tag_reconstruction_ladder(client):
+    from app import filters as FF
+    from app.solutions import payload_for as pf
+
+    assert FF.apply("nest_low", pf("nested", "easy")) == "<script>alert(1)</script>"
+    assert FF.apply("nest_med", pf("nested", "medium")).lower() == \
+        "<script>alert('xss')</script>"
+    assert FF.apply("nest_high", pf("nested", "hard")) == \
+        "<script>window['ale'+'rt']('xss')</script>"
+
+    # Every weaker payload fails to become a closed, executable script above.
+    for hi, lo in (("medium", "easy"), ("hard", "easy"), ("hard", "medium")):
+        out = FF.apply("nest_" + {"medium": "med", "hard": "high"}[hi],
+                       pf("nested", lo))
+        assert not ("<script" in out.lower() and "</script>" in out.lower()), (hi, lo, out)
+
+    # The saved-search page reflects the reconstructed element at each level.
+    for lvl, expect in (("easy", "<script>alert(1)</script>"),
+                        ("medium", "<SCRIPT>alert('xss')</script>"),
+                        ("hard", "<script>window['ale'+'rt']('xss')</script>")):
+        client.post("/level", data={"level": lvl})
+        with client.session_transaction() as s:
+            s.pop("stage", None)
+        body = client.get("/saved?" + __import__("urllib.parse").parse.urlencode(
+            {"q": pf("nested", lvl)})).get_data(as_text=True)
+        assert expect in body, (lvl, expect)
+
+    # /waf and /waf.txt show all three one-pass filters and their rule tables.
+    waf = client.get("/waf").get_data(as_text=True)
+    for name in ("nest_low", "nest_med", "nest_high", "Single-pass strippers"):
+        assert name in waf
+    assert "one-pass strip" in waf
 
 
 def test_chatbot_indirect_injection_emits_level_payload(client):

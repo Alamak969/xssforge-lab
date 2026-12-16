@@ -279,6 +279,17 @@ FEATURES = [
          filters={"easy": "waf_low", "medium": "waf_basic", "hard": "waf_strict"},
          fix="URL-encode the parameter and HTML-encode it before writing it into "
              "an attribute; never build src from raw input."),
+    dict(id="nested", category="reflected", level="hard", order_no=11,
+         path="/saved", param="q", feature="Saved search", context="html",
+         title="Saved search (nested-tag sanitizer)",
+         description="A legacy 'sanitizer' strips script tags with a single regex "
+                     "pass. Pieces of a tag it leaves behind can reassemble into "
+                     "one the browser executes.",
+         goal="Nest tags so the single-pass stripper rebuilds a live script element "
+              "while removing the nested copy you gave it.",
+         filters={"easy": "nest_low", "medium": "nest_med", "hard": "nest_high"},
+         fix="Sanitize a parsed DOM with an allow-list, never one regex or "
+             "str.replace pass; repeating the same strip still loses to mutation."),
 ]
 # fmt: on
 

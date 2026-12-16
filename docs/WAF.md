@@ -46,6 +46,23 @@ they are not the same challenge:
   breaks the string and builds the call dynamically:
   `';window["ale"+"rt"](1)//`.
 
+## Single-pass strippers (`nest_low` → `nest_med` → `nest_high`)
+
+A different bug class: a naive sanitizer calls `re.sub`/`replace` **once**.
+Deleting a nested copy of a tag joins the surrounding pieces back into a live
+one, so the bypass is *reconstruction*, not encoding:
+
+- `nest_low` strips opening `<script>` once. Bypass:
+  `<scr<script>ipt>alert(1)</script>` → `<script>alert(1)</script>`.
+- `nest_med` strips closing `</script>` once (and `confirm(`/`eval(`). Bypass:
+  `<SCRIPT>alert('xss')</scri</Script>pt>` → `<SCRIPT>alert('xss')</script>`.
+- `nest_high` strips both tags in one pass plus dialog words, handlers and
+  `javascript:`. Bypass nests both ends and splits the call word:
+  `<scr<script>ipt>window['ale'+'rt']('xss')</scr</script>ipt>`.
+
+The stable filters elsewhere repeat until nothing changes and cannot be
+reassembled; `tests/test_lab.py` keeps both properties apart.
+
 ## Client-side sinks (`dom_low` → `dom_basic` → `dom_strict`)
 
 Filters that run in the browser on the decoded fragment (DOM + modern sinks:
@@ -88,7 +105,7 @@ Verify the whole claim mechanically:
 
 ```bash
 python tools/waf_audit.py --php --live http://127.0.0.1:8000
-# Flask   — 33 features x 3 levels = 99 combinations
+# Flask   — 34 features x 3 levels = 102 combinations
 # PHP     — ladders: text, handler, js, plus max
 # NovaWAF — real 403 engine: 10 cases, rule counts {'low': 19, 'medium': 23, 'high': 26}
 # Live    — http://127.0.0.1:8000 (Flask) / :8002 (PHP)
@@ -107,24 +124,24 @@ For the stronger claim — *the payload for Easy must not fire at Medium or High
 run the browser matrix:
 
 ```bash
-python tools/verify_level_matrix.py                       # all 33 features
+python tools/verify_level_matrix.py                       # all 34 features
 python tools/verify_level_matrix.py --only cart,checkout   # one family
 ```
 
 It resets `/api/solutions` before every delivery, sends that level's payload and
 expects a dialog, then sends every weaker level's payload at the stronger level
-and expects none. 195 checks, 0 failures on the shipped lab.
+and expects none. 201 checks, 0 failures on the shipped lab.
 
 For a fast offline pass (no browser) that also proves the cheatsheet and the
 `/waf` + `/waf.txt` source pages agree with the WAF, run:
 
 ```bash
 python tools/check_payloads.py           # full per-feature table
-python tools/check_payloads.py --brief   # one line: payload audit: 192 checks, 0 failures
+python tools/check_payloads.py --brief   # one line: payload audit: 198 checks, 0 failures
 ```
 
 `./setup.sh` and `./start.sh` both run the brief audit and print its summary, so
-a start-up that says `payload audit: 192 checks, 0 failures` has confirmed the
+a start-up that says `payload audit: 198 checks, 0 failures` has confirmed the
 documented payloads, the WAF ladders and the source pages agree.
 
 It replays the decode stages that happen before filtering: `/coupon` double

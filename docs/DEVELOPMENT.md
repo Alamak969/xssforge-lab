@@ -14,7 +14,7 @@ source of truth), so the harness always matches the WAF ladder.
 .venv/bin/python tools/verify_all.py --level hard --only search,react
 ```
 
-Expected: `33 passed, 0 failed` at every level. The verifier needs Selenium and
+Expected: `34 passed, 0 failed` at every level. The verifier needs Selenium and
 Chromium; install them separately from the Flask runtime:
 
 ```bash

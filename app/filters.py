@@ -16,8 +16,10 @@ challenge has a real bypass. ``filter_name`` in the registry selects one.
 
 Deletion is applied until the string stops changing. A single pass would let
 nested tokens reassemble after removal (``<scr<script>ipt>`` -> ``<script>``),
-which is a broken filter, not an intended bypass. The documented bypasses are
-case/space/entity/encoding differentials, never "delete the deletion".
+so the shared filters never do that. The one exception is the explicit
+``nest_low``/``nest_med``/``nest_high`` ladder: it models a buggy one-pass
+sanitizer on purpose, and the nested-tag reconstruction is its documented
+bypass.
 """
 from __future__ import annotations
 
@@ -323,6 +325,67 @@ def checkout_high(value: str) -> str:
     return _sub_stable_any(value, _CHECKOUT_HIGH)
 
 
+# --- nested-tag reconstruction (single-pass strippers) ---------------------
+#
+# Deliberately different from the stable filters above: some real "sanitizers"
+# call re.sub/replace exactly once. Removing one occurrence of a tag from a
+# nested input can reassemble the removed tag from the surrounding pieces:
+#   <scr<script>ipt>  --strip <script> once-->  <script>
+# Each rung strips a different part of the script element, so the bypass shape
+# changes: nested opening tag (Low), nested closing tag (Medium), both at once
+# with a split call word (High).
+
+_NEST_LOW = [
+    (r"<script\b[^>]*>", ""),
+]
+_NEST_MED = [
+    (r"</script\b[^>]*>", ""),
+    (r"confirm\s*\(", ""),
+    (r"eval\s*\(", ""),
+]
+_NEST_HIGH = [
+    (r"</?script\b[^>]*>", ""),
+    (r"\b(?:alert|confirm|prompt)\b", "dialog"),
+    (r"javascript\s*:", ""),
+    (r"\son\w+\s*=", ""),
+]
+
+
+def _sub_once(value: str, rules: list[tuple[str, str]]) -> str:
+    """One regex pass per rule — the bug being taught, not an accident."""
+    for pattern, repl in rules:
+        value = re.sub(pattern, repl, value, flags=re.I)
+    return value
+
+
+def nest_low(value: str) -> str:
+    """Nested-tag Low — one pass that deletes opening ``<script>`` tags.
+
+    ``<scr<script>ipt>alert(1)</script>``: deleting the inner ``<script>``
+    joins ``<scr`` + ``ipt>`` back into a live script element.
+    """
+    return _sub_once(value, _NEST_LOW)
+
+
+def nest_med(value: str) -> str:
+    """Nested-tag Medium — one pass that deletes closing ``</script>`` tags.
+
+    The inner close in ``<SCRIPT>alert('xss')</scri</Script>pt>`` is deleted,
+    and the outer fragments ``</scri`` + ``pt>`` reassemble into ``</script>``.
+    """
+    return _sub_once(value, _NEST_MED)
+
+
+def nest_high(value: str) -> str:
+    """Nested-tag High — one pass over both tags + dialog words + handlers.
+
+    Nest both ends so the same pass reconstructs both tags, and split the
+    call word so the dialog rule never sees it:
+    ``<scr<script>ipt>window['ale'+'rt']('xss')</scr</script>ipt>``.
+    """
+    return _sub_once(value, _NEST_HIGH)
+
+
 def escape_html(value: str) -> str:
     """Full entity escaping. Only reachable where the sink re-decodes."""
     return html.escape(value, quote=True)
@@ -376,6 +439,9 @@ FILTERS = {
     "checkout_low": checkout_low,
     "checkout_med": checkout_med,
     "checkout_high": checkout_high,
+    "nest_low": nest_low,
+    "nest_med": nest_med,
+    "nest_high": nest_high,
     "escape_html": escape_html,
 }
 
