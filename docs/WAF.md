@@ -113,7 +113,19 @@ python tools/verify_level_matrix.py --only cart,checkout   # one family
 
 It resets `/api/solutions` before every delivery, sends that level's payload and
 expects a dialog, then sends every weaker level's payload at the stronger level
-and expects none. 183 checks, 0 failures on the shipped lab.
+and expects none. 195 checks, 0 failures on the shipped lab.
+
+For a fast offline pass (no browser) that also proves the cheatsheet and the
+`/waf` + `/waf.txt` source pages agree with the WAF, run:
+
+```bash
+python tools/check_payloads.py     # 192 checks, 0 failures
+```
+
+It replays the decode stages that happen before filtering: `/coupon` double
+URL-decodes, `/wishlist` double-decodes the fragment, `/settings` decodes once.
+Skipping those is how a "payload survives the next level" false positive is
+born — the filter never saw the raw encoded string.
 
 PHP `Low` is a real signature pass on every page (`script`/`js_uri`/`alert(`),
 not a raw mode. `protected.php` and `chat.php` use the full 19/23/26-rule

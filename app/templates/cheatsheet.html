@@ -43,8 +43,9 @@
             ↳ bot emits: <code class="wrap">{{ r.emitted[l] }}</code>
           </div>
           {% endif %}
+          {% set is_cmd = r.kind not in ("get", "path", "frag") %}
           <button class="copy-btn tiny" data-copy="full-{{ r.cid }}-{{ l }}"
-                  title="Copy full URL with this payload">📋 URL</button>
+                  title="{{ 'Copy a curl command that sends this payload' if is_cmd else 'Copy full URL with this payload' }}">{{ '📋 Command' if is_cmd else '📋 URL' }}</button>
           <span id="full-{{ r.cid }}-{{ l }}" class="clip-src">{{ r.full[l] }}</span>
         </td>
         {% endfor %}

@@ -453,6 +453,17 @@ def test_waf_txt_renders_every_ladder(client):
         assert name in body
 
 
+def test_cheatsheet_copies_a_command_when_payload_is_not_in_the_url(client):
+    body = client.get("/cheatsheet").get_data(as_text=True)
+    # POST/upload/header rows cannot be a plain link, so the copy button must
+    # hand out a runnable command.
+    assert "curl -sk -X POST" in body
+    assert "avatar=@evil.svg" in body
+    assert "📋 Command" in body
+    # GET rows still copy a URL.
+    assert "📋 URL" in body
+
+
 def test_chatbot_indirect_injection_emits_level_payload(client):
     from app.views import _bot_reply
 

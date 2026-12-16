@@ -10,3 +10,4 @@ dist/
 xssforge-out/
 php-lab/visitors.log.php
 php-lab/waf-audit.log
+*.db-journal

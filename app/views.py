@@ -1308,9 +1308,11 @@ def cheatsheet():
         elif kind == "frag":
             url = p + "#"
             full = {l: base + p + "#" + payloads[l] for l in levels}
-        else:  # post / upload — payload goes in the body; URL is the render page
+        else:
+            # post / header / upload: the payload is not in the URL, so copy a
+            # runnable curl command instead of a render-page link.
             url = p
-            full = {l: base + spec.get("render", p) for l in levels}
+            full = {l: solutions.curl_command(cid, l, base) for l in levels}
         emitted = {}
         if cid == "chatbot":
             # The visible payload is a prompt; the XSS is what the model emits.
@@ -1319,7 +1321,7 @@ def cheatsheet():
                     + quote(payloads[l]) for l in levels}
         rows.append({
             "cid": cid, "category": ch["category"], "title": ch["title"], "url": url,
-            "payloads": payloads, "full": full, "emitted": emitted,
+            "kind": kind, "payloads": payloads, "full": full, "emitted": emitted,
         })
     rows.sort(key=lambda r: r["title"].lower())
     return render_template("cheatsheet.html", levels=levels, rows=rows,
